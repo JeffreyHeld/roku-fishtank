@@ -6,8 +6,57 @@ sub init()
     fill.width = dr.width
     fill.height = dr.height
 
+    ' Only the native entry point defers construction; browser freeze and
+    ' existing direct-scene diagnostic tools retain a deterministic init.
+    if m.global.hasField("reefNativeStartup") and m.global.reefNativeStartup then return
+    if reefTankBuildBase() then
+        reefTankBuildLife()
+        reefTankBuildFinishing()
+    end if
+end sub
+
+sub reefTankStartNative()
+    m.buildStage = 0
+    m.buildTimer = m.top.createChild("Timer")
+    m.buildTimer.duration = 0.12
+    m.buildTimer.repeat = true
+    m.buildTimer.observeField("fire", "reefTankBuildNextStage")
+    m.buildTimer.control = "start"
+end sub
+
+sub reefTankBuildNextStage()
+    if m.buildTimer = invalid then return
+    if m.buildStage = 0 then
+        if not reefTankBuildBase() then
+            reefTankStopBuild()
+            m.top.launchOutcome = "asset-error"
+            return
+        end if
+    else if m.buildStage = 1 then
+        reefTankBuildLife()
+    else
+        reefTankBuildFinishing()
+        reefTankStopBuild()
+        launchReportWatchAssets()
+        return
+    end if
+    m.buildStage += 1
+end sub
+
+sub reefTankStopBuild()
+    m.buildTimer.control = "stop"
+    m.buildTimer.unobserveField("fire")
+    m.buildTimer = invalid
+end sub
+
+function reefTankBuildBase() as boolean
+    dr = m.top.currentDesignResolution
+    fill = m.top.findNode("fill")
+    m.startDensity = m.top.density
+    if m.global.hasField("previewDensity") and m.global.previewDensity <> "" then m.startDensity = m.global.previewDensity
+    m.potato = m.startDensity = "potato"
     m.sceneCfg = reefTankLoadConfig("pkg:/config/scene.json")
-    if m.sceneCfg = invalid then return
+    if m.sceneCfg = invalid then return false
     fill.color = sceneCfgParseColor(m.sceneCfg.backgroundColor, fill.color)
 
     ' scene.json is authored at the 1920x1080 design size; the hd UI resolution scales it down.
@@ -21,25 +70,51 @@ sub init()
     end for
     decor = m.sceneCfg.decor
     if decor = invalid then decor = []
+    builtDecor = 0
+    native = m.global.hasField("reefNativeStartup") and m.global.reefNativeStartup
     for each d in decor
-        poster = camera.findNode(d.layer).createChild("Poster")
-        poster.id = d.id
-        poster.uri = d.uri
-        poster.width = d.width
-        poster.height = d.height
-        poster.translation = [d.x, d.y]
+        if not m.potato or reefPotatoDecor(d) then
+            poster = camera.findNode(d.layer).createChild("Poster")
+            poster.id = d.id
+            poster.width = d.width
+            poster.height = d.height
+            poster.translation = [d.x, d.y]
+            if m.potato or (native and (d.width > dr.width or d.height > dr.height)) then
+                capWidth = dr.width
+                capHeight = dr.height
+                if m.potato then
+                    if capWidth > 1280 then capWidth = 1280
+                    if capHeight > 720 then capHeight = 720
+                end if
+                poster.loadDisplayMode = "limitSize"
+                poster.loadWidth = capWidth
+                poster.loadHeight = capHeight
+            end if
+            poster.uri = d.uri
+            builtDecor += 1
+        end if
     end for
-    reefTankAddAmbient(camera)
+    if not m.potato then reefTankAddAmbient(camera)
     if m.global.hasField("previewDebug") and m.global.previewDebug > 0 then reefTankDebugOverlay(camera)
     reefTankBuildDrift()
-    print "REEFTANK ready: "; dr.width; "x"; dr.height; " layers="; m.sceneCfg.layers.count(); " decor="; decor.count()
+    print "REEFTANK base: "; dr.width; "x"; dr.height; " layers="; m.sceneCfg.layers.count(); " decor="; builtDecor; " potato="; m.potato
+    return true
+end function
+
+sub reefTankBuildLife()
     reefTankInitFish()
-    reefTankAddArch()
-    m.top.findNode("night").callFunc("nightStart", { camera: camera, fill: fill, scene: m.sceneCfg })
-    reefTankAddExtras()
+    if not m.potato then reefTankAddArch()
+end sub
+
+sub reefTankBuildFinishing()
+    camera = m.top.findNode("camera")
+    fill = m.top.findNode("fill")
+    m.top.findNode("night").callFunc("nightStart", { camera: camera, fill: fill, scene: m.sceneCfg, potato: m.potato })
+    if not m.potato then reefTankAddExtras()
     reefTankAddClock()
     reefTankPerf()
     m.launchSceneBuilt = true
+    print "REEFTANK ready: scene construction complete"
 end sub
 
 ' Device perf runs (docs/perf.md "Measuring the channel"): pkg:/config/perf.json is an
@@ -300,24 +375,28 @@ sub reefTankInitFish()
     m.tankNodes = []
     m.tankDensity = ""
     if m.sceneCfg.population = invalid then return
-    name = m.top.density
-    if m.global.hasField("previewDensity") and m.global.previewDensity <> "" then name = m.global.previewDensity
+    name = m.startDensity
     reefTankBuildFish(name)
     if m.top.density <> name then m.top.density = name
 end sub
 
 sub onDensityChanged()
     if m.tankNodes = invalid then return
+    ' A profile change must rebuild the whole scene, not just the fish. The
+    ' Settings screen persists it for the next native activation.
+    if m.potato or m.top.density = "potato" then return
     if m.top.density <> m.tankDensity then reefTankBuildFish(m.top.density)
 end sub
 
 sub reefTankBuildFish(name as string)
     ' A removed brain or school would keep its timer ticking, so stop it first.
     for each node in m.tankNodes
-        for each timerId in ["brainTimer", "schoolTimer"]
-            timer = node.findNode(timerId)
+        if node.isSubtype("FishBrain") then
+            node.callFunc("brainStop")
+        else
+            timer = node.findNode("schoolTimer")
             if timer <> invalid then timer.control = "stop"
-        end for
+        end if
         node.getParent().removeChild(node)
     end for
     m.tankNodes = []
@@ -325,7 +404,11 @@ sub reefTankBuildFish(name as string)
     cfg = m.sceneCfg
     pop = cfg.population
     camera = m.top.findNode("camera")
-    plan = sceneCfgDensityPlan(cfg, name)
+    if m.potato then
+        plan = reefPotatoFishPlan(cfg)
+    else
+        plan = sceneCfgDensityPlan(cfg, name)
+    end if
     salt = 0
     total = 0
     for each entry in plan.lanes
@@ -338,8 +421,9 @@ sub reefTankBuildFish(name as string)
         brain.configOverride = { lane: sceneCfgLaneRect(lane), ellipses: pop.ellipses }
         behOver = { population: entry.groups, caves: pop.caves, rocks: pop.rocks, band: pop.band }
         weave = sceneCfgWeavePlan(cfg, lane.id)
-        if weave <> invalid then behOver.weave = weave
+        if weave <> invalid and not m.potato then behOver.weave = weave
         brain.behaviorOverride = behOver
+        brain.enableHosting = not m.potato
         brain.behaviorUri = pop.behaviorUri
         brain.configUri = pop.brainUri
         m.tankNodes.push(brain)
@@ -376,7 +460,9 @@ sub reefTankBuildFish(name as string)
         m.tankNodes.push(school)
         nightCount = plan.nightSchool.count
     end if
-    print "REEFTANK fish density="; sceneCfgDensityName(cfg, name); " fish="; total; " school="; schoolCount; " night="; nightCount; " brains="; plan.lanes.count()
+    label = sceneCfgDensityName(cfg, name)
+    if m.potato then label = "potato"
+    print "REEFTANK fish density="; label; " fish="; total; " school="; schoolCount; " night="; nightCount; " brains="; plan.lanes.count()
 end sub
 
 ' ---- Camera drift (P1.2) ----

@@ -187,3 +187,43 @@ test("clock format cycles device to 12-hour to 24-hour and persists", async ({ p
   await openFormat("Device setting");
   await expect.poll(async () => (await display.screenshot()).equals(device)).toBe(true);
 });
+
+test("Potato density keeps a simplified reef", async ({ page }) => {
+  await page.goto("/?density=potato&night=1&clock=1&seed=7&freeze=1");
+  await page.waitForFunction(
+    () => ["frozen", "error"].includes((window as PreviewWindow).__preview?.status ?? ""),
+    null,
+    { timeout: 30_000 },
+  );
+  const preview = await page.evaluate(() => (window as PreviewWindow).__preview);
+  const log = preview?.log.join("\n") ?? "";
+  expect(preview?.status, log).toBe("frozen");
+  expect(log).toMatch(/REEFTANK base:.*decor=\s*2\b/);
+  expect(log).toMatch(/REEFTANK fish density=\s*potato.*fish=\s*3.*school=\s*0.*night=\s*0/);
+  expect(log).not.toMatch(/Runtime Error|Type Mismatch|BRAIN nodes=/i);
+});
+
+test("Detail cycles to Potato and persists across Settings reload", async ({ page }) => {
+  const openSettings = async (expected: string) => {
+    await page.goto("/?scene=ReefTankSettings&seed=7&freeze=1&locale=en_US");
+    await page.waitForFunction(
+      () => ["frozen", "error"].includes((window as PreviewWindow).__preview?.status ?? ""),
+      null,
+      { timeout: 30_000 },
+    );
+    const preview = await page.evaluate(() => (window as PreviewWindow).__preview);
+    const log = preview?.log.join("\n") ?? "";
+    expect(preview?.status, log).toBe("frozen");
+    expect(log).toContain(`PREVIEW_OPTION Detail: ${expected}`);
+    expect(log).not.toContain("PREVIEW_OPTION Potato mode:");
+  };
+  await openSettings("Medium");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter"); // High
+  await page.keyboard.press("Enter"); // Potato
+  await openSettings("Potato");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter"); // Low
+  await page.keyboard.press("Enter"); // Medium
+  await openSettings("Medium");
+});

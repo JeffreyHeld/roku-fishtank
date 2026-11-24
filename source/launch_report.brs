@@ -1,7 +1,6 @@
 ' Local-only, coarse technical data. No serial, IP, account, locale or location.
 sub launchRecord(status as string, elapsedMs as integer)
     print "LAUNCH app-entry-elapsed-ms="; elapsedMs; " status="; status; " (not total Roku launch time or first-frame proof)"
-    if status <> "render-ready" then return
     try
         device = createObject("roDeviceInfo")
         app = createObject("roAppInfo")
@@ -14,7 +13,7 @@ sub launchRecord(status as string, elapsedMs as integer)
         catch osError
             print "LAUNCH OS version unavailable"
         end try
-        report = { model: device.getModel(), os: launchOsVersionText(osVersion), osVersion: osVersion, build: app.getVersion() + " / diag3", elapsedMs: elapsedMs, status: status }
+        report = { model: device.getModel(), os: launchOsVersionText(osVersion), osVersion: osVersion, build: app.getVersion() + " / diag4", elapsedMs: elapsedMs, status: status }
         store = createObject("roRegistrySection", "ReefTankDiagnostics")
         if not store.write("lastLaunch", formatJson(report)) then
             print "LAUNCH local report write failed"
@@ -46,4 +45,12 @@ function launchOsVersionText(version as dynamic) as string
         if nonDigits.isMatch(part) then return ""
     end for
     return version.major + "." + version.minor + "." + version.revision + " / " + version.build
+end function
+
+' Only the SceneGraph terminal event can set this handoff result; timeout and
+' memory pressure are owned by the BrightScript entry point.
+function launchTerminalOutcome(value as dynamic) as string
+    if type(value) <> "String" and type(value) <> "roString" then return ""
+    if value = "render-ready" or value = "asset-error" or value = "timeout" then return value
+    return ""
 end function

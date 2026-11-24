@@ -70,7 +70,7 @@ end sub
 sub settingsTest_stepWraps(t as object)
     assertEqual(t, settingsStep("nightMode", "auto", 1), "day", "auto +1")
     assertEqual(t, settingsStep("nightMode", "night", 1), "auto", "night +1 wraps")
-    assertEqual(t, settingsStep("density", "calm", -1), "busy", "calm -1 wraps")
+    assertEqual(t, settingsStep("density", "calm", -1), "potato", "calm -1 wraps")
     assertEqual(t, settingsStep("drift", "on", 1), "off", "on +1")
     assertEqual(t, settingsStep("drift", "off", 1), "on", "off +1 wraps")
     assertEqual(t, settingsStep("drift", "bogus", 1), "off", "invalid current counts as first")
@@ -123,9 +123,13 @@ end sub
 
 sub settingsTest_registryRoundTrip(t as object)
     section = settingsRegistryStore()
-    saved = settingsLoad(section)
-    ' Start from an empty section so the defaults check is meaningful.
-    for each key in settingsKeys()
+    keys = settingsKeys()
+    keys.push("densityProfile")
+    keys.push("potatoMode")
+    saved = {}
+    ' Preserve exact fixture state, including legacy and canonical raw keys.
+    for each key in keys
+        if section.exists(key) then saved[key] = section.read(key)
         section.delete(key)
     end for
     section.flush()
@@ -137,11 +141,11 @@ sub settingsTest_registryRoundTrip(t as object)
     assertEqual(t, v.density, "calm", "density")
     assertEqual(t, v.drift, "off", "drift")
 
-    for each key in settingsKeys()
+    for each key in keys
         section.delete(key)
+        if saved.doesExist(key) then section.write(key, saved[key])
     end for
     section.flush()
-    settingsSave(settingsRegistryStore(), saved)
 end sub
 
 sub settingsTest_clockFormat(t as object)

@@ -66,10 +66,13 @@ sub nightStart(args as object)
         end if
     end for
 
-    m.dayMaster = nightBuildShafts(cfg.dayShafts, "nightDayShaft", m.freezeT)
-    m.moonMaster = nightBuildShafts(cfg.moonShafts, "nightMoonShaft", m.freezeT)
-    m.glowMasters = nightBuildGlow(cfg.glow, m.freezeT)
-    m.sparkleMaster = nightBuildSparkles(cfg.sparkles, m.freezeT)
+    m.glowMasters = []
+    if args.potato <> true then
+        m.dayMaster = nightBuildShafts(cfg.dayShafts, "nightDayShaft", m.freezeT)
+        m.moonMaster = nightBuildShafts(cfg.moonShafts, "nightMoonShaft", m.freezeT)
+        m.glowMasters = nightBuildGlow(cfg.glow, m.freezeT)
+        m.sparkleMaster = nightBuildSparkles(cfg.sparkles, m.freezeT)
+    end if
 
     if not m.global.hasField("nightRetint") then m.global.addField("nightRetint", "boolean", true)
     m.global.observeField("nightRetint", "onRetintRequest")

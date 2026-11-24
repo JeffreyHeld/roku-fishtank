@@ -24,7 +24,7 @@ function launchReportValid(report as dynamic) as boolean
     end if
     if validReport then
         if report.elapsedMs < 0 then validReport = false
-        if report.status <> "render-ready" and report.status <> "asset-error" and report.status <> "timeout" then validReport = false
+        if report.status <> "render-ready" and report.status <> "asset-error" and report.status <> "timeout" and report.status <> "started" and report.status <> "memory-pressure" then validReport = false
     end if
     return validReport
 end function

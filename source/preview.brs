@@ -87,6 +87,7 @@ function previewParseArgs(args as object) as object
     if args.freeze <> invalid then params.freeze = val(args.freeze)
     if args.species <> invalid then params.species = args.species
     if args.density <> invalid then params.density = args.density
+    if args.potato = "1" then params.density = "potato"
     if args.night <> invalid then params.night = args.night
     if args.debug <> invalid then params.debug = args.debug.toInt()
     if args.clock <> invalid then params.clock = args.clock

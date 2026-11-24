@@ -1,15 +1,15 @@
 Screensaver settings	Réglages de l’économiseur d’écran	Ajustes del salvapantallas	Bildschirmschoner-Einstellungen	Impostazioni salvaschermo	Configurações do protetor de tela
 OK changes a value. Up / down moves. Back saves and exits.	OK modifie. Haut/bas déplace. Retour enregistre et quitte.	OK cambia el valor. Arriba/abajo mueve. Atrás guarda y sale.	OK ändert den Wert. Hoch/runter wählt. Zurück speichert und beendet.	OK cambia il valore. Su/giù sposta. Indietro salva ed esce.	OK altera o valor. Cima/baixo move. Voltar salva e sai.
 Night mode	Mode nuit	Modo nocturno	Nachtmodus	Modalità notte	Modo noturno
-Fish density	Densité des poissons	Cantidad de peces	Fischdichte	Densità dei pesci	Densidade de peixes
+Detail	Niveau de détail	Nivel de detalle	Detailstufe	Livello di dettaglio	Nível de detalhe
 Camera drift	Mouvement de caméra	Movimiento de cámara	Kamerabewegung	Movimento della visuale	Movimento da câmera
 Background clock	Horloge en arrière-plan	Reloj de fondo	Hintergrunduhr	Orologio sullo sfondo	Relógio de fundo
 Auto	Auto	Automático	Automatisch	Automatico	Automático
 Always day	Toujours jour	Siempre de día	Immer Tag	Sempre giorno	Sempre dia
 Always night	Toujours nuit	Siempre de noche	Immer Nacht	Sempre notte	Sempre noite
-Calm	Calme	Tranquila	Ruhig	Bassa	Baixa
-Normal	Normale	Normal	Normal	Normale	Normal
-Busy	Élevée	Alta	Hoch	Alta	Alta
+Low	Faible	Bajo	Niedrig	Basso	Baixo
+Medium	Moyen	Medio	Mittel	Medio	Médio
+High	Élevé	Alto	Hoch	Alto	Alto
 On	Activé	Activado	Ein	Attivo	Ativado
 Off	Désactivé	Desactivado	Aus	Disattivo	Desativado
 Solar location	Lieu pour le soleil	Ubicación solar	Standort für Sonnenzeiten	Località solare	Localização solar
@@ -78,3 +78,7 @@ Local only; never shared automatically. Not a certified launch time or independe
 App-entry to stop: %1 ms	Entrée dans l’app à l’arrêt : %1 ms	Entrada en la app hasta detenerse: %1 ms	App-Eintritt bis zum Stopp: %1 ms	Ingresso nell’app fino all’arresto: %1 ms	Entrada no app até parar: %1 ms
 Latest successful launch	Dernier lancement réussi	Último inicio correcto	Letzter erfolgreicher Start	Ultimo avvio riuscito	Último início bem-sucedido
 Unavailable	Indisponible	No disponible	Nicht verfügbar	Non disponibile	Indisponível
+Potato	Mode allégé	Modo ligero	Sparmodus	Modalità leggera	Modo leve
+Started; no outcome recorded	Démarré; aucun résultat enregistré	Iniciado; sin resultado registrado	Gestartet; kein Ergebnis erfasst	Avviato; nessun esito registrato	Iniciado; nenhum resultado registrado
+Stopped for memory pressure	Arrêté par manque de mémoire	Detenido por falta de memoria	Wegen Speicherdruck beendet	Interrotto per memoria insufficiente	Interrompido por falta de memória
+Attempt recorded after %1 ms	Tentative enregistrée après %1 ms	Intento registrado tras %1 ms	Versuch nach %1 ms erfasst	Tentativo registrato dopo %1 ms	Tentativa registrada após %1 ms

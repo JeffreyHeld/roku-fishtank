@@ -5,6 +5,17 @@ sub init()
     m.items = []
 end sub
 
+sub brainStop()
+    m.timer.control = "stop"
+    m.timer.unobserveField("fire")
+    for each item in m.items
+        item.anim.control = "stop"
+        parent = item.holder.getParent()
+        if parent <> invalid then parent.removeChild(item.holder)
+    end for
+    m.items = []
+end sub
+
 sub onConfigUri()
     if m.items.count() > 0 then return
     text = ReadAsciiFile(m.top.configUri)
@@ -38,7 +49,7 @@ sub onConfigUri()
     seed = brainSeed() + m.top.seedSalt * 1000003
     m.seed = seed
     spawned = brainSpawnAll(cfg, beh, m.world, seed)
-    brainAttachHosts(spawned)
+    if m.top.enableHosting then brainAttachHosts(spawned)
     print "BRAIN seed="; seed; " fish="; spawned.count(); " speed="; m.speed
     for i = 0 to spawned.count() - 1
         s = spawned[i]
@@ -62,6 +73,7 @@ sub onConfigUri()
     end if
     m.clock = CreateObject("roTimespan")
     m.tailSampleTime = 0.0
+    m.discardedTicks = 0
     m.tick = -1
     brainAdvance(0)
     m.timer.control = "start"
@@ -118,8 +130,12 @@ function brainRig(species as string) as object
 end function
 
 sub onTick()
-    target = Int(m.clock.TotalMilliseconds() * m.speed / 1000.0 / m.cfg.tick)
-    if target - m.tick > m.cfg.maxCatchUpTicks then target = m.tick + m.cfg.maxCatchUpTicks
+    wallTarget = Int(m.clock.TotalMilliseconds() * m.speed / 1000.0 / m.cfg.tick)
+    cap = m.cfg.maxCatchUpTicks
+    if not m.global.hasField("previewSpeed") and cap > 4 then cap = 4
+    catchUp = motionCatchUp(wallTarget, m.tick, m.discardedTicks, cap, not m.global.hasField("previewSpeed"))
+    m.discardedTicks = catchUp.discarded
+    target = catchUp.target
     if target > m.tick then brainAdvance(target)
     seconds = m.clock.TotalMilliseconds() / 1000.0
     dt = seconds - m.tailSampleTime

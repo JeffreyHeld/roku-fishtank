@@ -1,8 +1,9 @@
 # Local launch diagnostics (pending device validation)
 
 Only `RunScreenSaver` creates the stopwatch, immediately on entry. Settings and
-ordinary browser previews never start the gate or overwrite its registry report. Explicit browser-only test fixtures may seed the simulated registry; they never ship to a device. Scene
-construction and `screen.show()` precede the bounded startup monitor. It captures
+ordinary browser previews never start the gate or overwrite its registry report. Explicit browser-only test fixtures may seed the simulated registry; they never ship to a device. The entry shows a solid blue base before starting three timer-staged phases:
+base scenery, fish and arch, and lighting/extras/clock. After construction, the
+bounded startup monitor captures
 nonempty Posters in initially visible, nonzero-opacity subtrees and waits for all
 their `loadStatus` values to be `ready`. Failed assets or 60 seconds of pending
 loading stop diagnostics without a success beacon. Incomplete scene construction or an empty required asset set cannot
@@ -21,13 +22,16 @@ work before `RunScreenSaver` (including compilation). It must not be compared to
 the 15-second total-launch criterion as proof of compliance. Read the official
 Roku console beacon metric for that purpose.
 
-The latest successful report is saved in `ReefTankDiagnostics/lastLaunch`:
-model, Roku OS version/build, app version plus diagnostic revision (`diag2`),
-integer elapsed milliseconds, and `render-ready` status. There are no serials,
-IP addresses, account IDs, location data or timestamps. No network transmission
-or automatic sharing occurs. Failed/incomplete attempts leave the previous
-successful result in place. Settings displays this local report using native
-controls and translated text. A tester may voluntarily share it.
+The latest app-entered attempt is saved in `ReefTankDiagnostics/lastLaunch`:
+model, Roku OS version/build, app version plus diagnostic revision (`diag4`),
+elapsed milliseconds and status. The entry writes `started` before creating the
+screen, replacing older reports. An interrupted attempt can leave `started`
+behind; it does not say why it stopped. Asset failure, timeout and memory-pressure
+exit are recorded separately from `render-ready`. A later pressure exit can
+replace readiness for that same activation. Failure before app entry cannot be
+recorded. No serials, IP addresses, account IDs, location data or timestamps are
+collected. No network transmission or automatic sharing occurs. Settings
+displays this local report using native controls and translated text.
 
 Before distributing: test native startup and Settings Back/accessibility on an
 idle authorized device; compare console beacon output and actual rendered tank;
@@ -58,9 +62,10 @@ retention. Creating that prerelease and sharing it are separate approval steps.
    the tank visibly rendered normally and which supplied build was tested. It
    contains no device serial/IP/location, but inspect any screenshot/background
    before sharing. No report is uploaded automatically.
-5. A report is the latest successful readiness observation. A failed/newer launch
-   can leave the old report. Its milliseconds exclude startup before app entry and
-   must not be presented as the certified 15-second total-launch measurement.
+5. In diag4, the report describes the latest attempt that reached app code. In
+   older builds it describes only the last successful readiness observation.
+   Its milliseconds exclude startup before app entry and are not a certified
+   15-second total-launch measurement.
 6. For the required certification evidence, capture the actual Roku beacon timing
    and visible rendering on both target models. Standalone screensaver debugging
    uses port 8087; verify that the relevant beacon output is present on the real
@@ -99,3 +104,15 @@ version; migration can be handled separately without changing this tested build.
 ## diag3 OS correction (0.2.0003)
 
 Uses roDeviceInfo.GetOSVersion() documented major, minor, revision and build string fields, strictly validated as nonempty digits. Displays `major.minor.revision / build`; incomplete or malformed data is localized as unavailable, never inferred from the deprecated packed GetVersion string. Old reports without structured OS fields retain their timing/model but show OS unavailable until a fresh successful screensaver run. The existing diag2 ZIP and signed beta package are preserved.
+
+## diag4 staged startup and latest-attempt reporting (0.2.0004)
+
+The entry thread consumes only the SceneGraph field event payload. After
+starting the scene's build timer, it no longer synchronously polls the render
+thread for outcome, including at its 65-second deadline. The deadline records a
+diagnostic timeout; it cannot interrupt a native hang in screen creation,
+screen show, observer registration, screen close, or the OS before app entry.
+The stop-for-pressure policy still closes the screensaver rather than changing
+user preferences. Both interim fill and optional Potato mode are distinct from
+full readiness for the selected profile. In 0.2.0005, Potato moved into the Detail
+menu without changing the diag4 report format.

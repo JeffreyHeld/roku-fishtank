@@ -147,3 +147,14 @@ function motionSchoolClear(paths as object, minimum as float) as boolean
     end for
     return true
 end function
+
+' Preserve sequential simulation ticks while discarding excessive live wall-clock
+' debt. A preview may retain debt so its deterministic timeline can catch up.
+function motionCatchUp(wallTarget as integer, current as integer, discarded as integer, cap as integer, live as boolean) as object
+    target = wallTarget - discarded
+    if target - current > cap then
+        if live then discarded += target - current - cap
+        target = current + cap
+    end if
+    return { target: target, discarded: discarded }
+end function

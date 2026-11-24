@@ -88,7 +88,7 @@ Roku. See `PRD.md` for scope and phases, `plans/` for the per-phase task plans, 
   editing JSON, not code
 - **Deterministic seeding**: a seeded PRNG drives brains and the school, so the same seed always
   produces the same tank
-- **Density presets**: calm / normal / busy populations, selectable in settings and in device
+- **Detail presets**: Potato / Low / Medium / High populations, selectable in settings and in device
   perf runs
 - **Art pipeline**: AI-generated originals with prompts, seeds and provenance (`assets/source/`,
   never shipped) are rigged into layered sprites and key art by byte-reproducible Python tools
@@ -265,6 +265,7 @@ brs-engine with the SceneGraph extension on a 1920x1080 canvas scaled to the win
   | `freeze` | `?freeze=10` | `previewFreeze` (seconds) | pauses all Animations at T and snaps them to their value at T, so reloads give the same frame |
   | `species` | `?species=lionfish` | `previewSpecies` (string) | species shown by `FishDemoScene` (default `royal_blue_tang`) |
   | `density` | `?density=busy` | `previewDensity` (string) | overrides the stored density setting |
+  | `potato` | `?potato=1` | `previewDensity` (string) | legacy alias for `?density=potato` |
   | `night` | `?night=1` | `previewNight` (string) | `1` / `0` forces night or day; the OK key toggles it under the preview |
   | `debug` | `?debug=1` | `previewDebug` (integer) | draws the tank debug overlay |
 
@@ -437,7 +438,7 @@ For the full history, see the [commit list](https://github.com/paulrobello/roku-
 The device manifest declares `rsg_version=1.3`. `make zip-check` enforces a
 conservative 4,000,000-byte upload limit and excludes browser-only key handling.
 Settings use a native LabelList: Up/Down selects an option, OK cycles its value,
-and Back exits. All three preferences still save immediately to the registry.
+and Back exits. Preferences save immediately to the registry.
 The screensaver itself never consumes remote input.
 
 Runtime artwork retains its original dimensions. Opaque backdrop/splash plates
@@ -455,6 +456,23 @@ See [store certification repair and release checks](docs/store-certification.md)
 Memory monitoring is installed for both the tank and settings entry points, with
 an older-device fallback. Critical pressure exits cleanly to Roku without changing
 your saved settings. See the certification checklist for the precise policy.
+
+If an older or resource-constrained Roku struggles with the full scene, enable
+**Detail: Potato** in Reef Tank settings. The next launch keeps the reef and sand,
+three individual fish, day/night tint, and the optional clock. It skips both
+schools, the arch swimmer, shrimp, crab, anemone, bubbles, seaweed and lighting
+effects. Large plates decode into smaller textures without changing their
+display geometry. Medium is the default on a fresh device. If you previously
+enabled the separate Potato toggle, it appears as Potato under Detail after
+upgrading. Earlier Calm, Normal and Busy choices become Low, Medium and High.
+Other saved choices are not changed.
+
+The native screensaver shows the base color first and builds the scene in
+stages. **Launch report** records the latest attempt that reached app code.
+“Started; no outcome recorded” can mean the attempt is still running, was
+dismissed, or stopped before a result could be recorded. A later pressure
+exit is recorded as such even if that activation initially rendered.
+Render-ready is asset readiness, not proof of a displayed first frame.
 
 ### Local sunrise and sunset
 

@@ -20,6 +20,8 @@
 -->
 <component name="FishBrain" extends="Group">
     <interface>
+        <function name="brainStop" />
+        <field id="enableHosting" type="boolean" value="true" />
         <field id="configOverride" type="assocarray" />
         <field id="behaviorOverride" type="assocarray" />
         <field id="seedSalt" type="integer" value="0" />

@@ -10,6 +10,12 @@ sub init()
     backdrop = m.top.findNode("backdrop")
     backdrop.width = 2546 * s
     backdrop.height = 1080 * s
+    if not m.global.hasField("previewSpeed") then
+        backdrop.loadDisplayMode = "limitSize"
+        backdrop.loadWidth = dr.width
+        backdrop.loadHeight = dr.height
+    end if
+    backdrop.uri = "pkg:/images/decor/reef_backdrop.jpg"
     backdrop.translation = [-313 * s, 0]
     shade = m.top.findNode("dim")
     shade.width = dr.width
@@ -36,10 +42,10 @@ sub init()
 
     ' Keep Solar location at index 3 even when new persisted preferences are added.
     m.keys = ["nightMode", "density", "drift", "solarLocation", "digitalClock", "clockFormat", "changelog", "launchReport"]
-    m.titles = { nightMode: tr("Night mode"), density: tr("Fish density"), drift: tr("Camera drift"), digitalClock: tr("Background clock"), clockFormat: tr("Clock format") }
+    m.titles = { nightMode: tr("Night mode"), density: tr("Detail"), drift: tr("Camera drift"), digitalClock: tr("Background clock"), clockFormat: tr("Clock format") }
     m.shown = {
         nightMode: { auto: tr("Auto"), day: tr("Always day"), night: tr("Always night") }
-        density: { calm: tr("Calm"), normal: tr("Normal"), busy: tr("Busy") }
+        density: { potato: tr("Potato"), calm: tr("Low"), normal: tr("Medium"), busy: tr("High") }
         drift: { on: tr("On"), off: tr("Off") }
         digitalClock: { on: tr("On"), off: tr("Off") }
         clockFormat: { device: tr("Device setting"), "12h": tr("12-hour"), "24h": tr("24-hour") }
@@ -345,10 +351,12 @@ sub settingsUiLaunchReport()
     dialog = CreateObject("roSGNode", "StandardMessageDialog")
     dialog.title = tr("Launch report")
     if validReport then
-        dialog.title = tr("Latest successful launch")
+        if report.status = "render-ready" then dialog.title = tr("Latest successful launch")
         statusText = tr("Render-ready")
         if report.status = "asset-error" then statusText = tr("Asset error")
         if report.status = "timeout" then statusText = tr("Timed out")
+        if report.status = "started" then statusText = tr("Started; no outcome recorded")
+        if report.status = "memory-pressure" then statusText = tr("Stopped for memory pressure")
         deviceText = tr("Model: %1").replace("%1", report.model) + chr(10)
         osText = launchOsVersionText(report.osVersion)
         if osText = "" then osText = tr("Unavailable")
@@ -356,6 +364,7 @@ sub settingsUiLaunchReport()
         deviceText += tr("Build: %1").replace("%1", report.build)
         elapsedText = tr("App-entry to render-ready: %1 ms")
         if report.status <> "render-ready" then elapsedText = tr("App-entry to stop: %1 ms")
+        if report.status = "started" then elapsedText = tr("Attempt recorded after %1 ms")
         dialog.message = [deviceText, elapsedText.replace("%1", report.elapsedMs.toStr()), tr("Status: %1").replace("%1", statusText)]
     else
         dialog.message = [tr("No launch report yet. Run the screensaver, then return here.")]

@@ -14,7 +14,7 @@
     <script type="text/brightscript" uri="pkg:/source/launch_report.brs" />
     <script type="text/brightscript" uri="ReefTankSettings.brs" />
     <children>
-        <Poster id="backdrop" uri="pkg:/images/decor/reef_backdrop.jpg" />
+        <Poster id="backdrop" />
         <Rectangle id="dim" color="0x03142AB0" />
         <Group id="panel">
             <Rectangle id="panelBg" color="0x0A2A4AD8" />

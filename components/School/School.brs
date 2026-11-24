@@ -57,6 +57,7 @@ sub onConfigUri()
     end if
     m.clock = CreateObject("roTimespan")
     m.tailSampleTime = 0.0
+    m.discardedTicks = 0
     m.tick = -1
     schoolAdvance(0)
     m.timer.control = "start"
@@ -89,8 +90,12 @@ function schoolBuildFish(prefix as string, i as integer, member as object) as ob
 end function
 
 sub onTick()
-    target = Int(m.clock.TotalMilliseconds() * m.speed / 1000.0 / m.cfg.tick)
-    if target - m.tick > m.cfg.maxCatchUpTicks then target = m.tick + m.cfg.maxCatchUpTicks
+    wallTarget = Int(m.clock.TotalMilliseconds() * m.speed / 1000.0 / m.cfg.tick)
+    cap = m.cfg.maxCatchUpTicks
+    if not m.global.hasField("previewSpeed") and cap > 4 then cap = 4
+    catchUp = motionCatchUp(wallTarget, m.tick, m.discardedTicks, cap, not m.global.hasField("previewSpeed"))
+    m.discardedTicks = catchUp.discarded
+    target = catchUp.target
     if target > m.tick then schoolAdvance(target)
     seconds = m.clock.TotalMilliseconds() / 1000.0
     dt = seconds - m.tailSampleTime

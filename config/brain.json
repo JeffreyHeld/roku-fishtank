@@ -24,7 +24,7 @@
   "speedBucket": 15,
   "spawnMargin": 0.3,
   "maxCatchUpTicks": 240,
-  "nodeLogSeconds": 60,
+  "nodeLogSeconds": 0,
   "lane": { "left": 160, "top": 200, "right": 1760, "bottom": 900 },
   "ellipses": [
     { "cx": 470, "cy": 640, "rx": 150, "ry": 110 },

@@ -2,7 +2,7 @@
 '
 ' Five string settings persisted in the "ReefTank" registry section:
 '   nightMode  auto | day | night   (default auto)
-'   density    calm | normal | busy (default normal)
+'   density    calm | normal | busy | potato (default normal)
 '   drift      on | off             (default on)
 '   digitalClock on | off           (default off)
 '   clockFormat device | 12h | 24h   (default device)
@@ -20,7 +20,7 @@ end function
 function settingsOptions() as object
     return {
         nightMode: ["auto", "day", "night"]
-        density: ["calm", "normal", "busy"]
+        density: ["potato", "calm", "normal", "busy"]
         drift: ["on", "off"]
         digitalClock: ["off", "on"]
         clockFormat: ["device", "12h", "24h"]
@@ -59,8 +59,12 @@ function settingsLoad(store as object) as object
     values = settingsDefaults()
     opts = settingsOptions()
     for each key in settingsKeys()
-        stored = store.read(key)
-        if settingsIndexOf(opts[key], stored) >= 0 then values[key] = stored
+        if key = "density" then
+            values.density = settingsReadDensity(store)
+        else
+            stored = store.read(key)
+            if settingsIndexOf(opts[key], stored) >= 0 then values[key] = stored
+        end if
     end for
     return values
 end function
@@ -73,10 +77,27 @@ function settingsSave(store as object, values as object) as object
     for each key in settingsKeys()
         v = values[key]
         if v <> invalid and settingsIndexOf(opts[key], v) >= 0 then clean[key] = v
-        store.write(key, clean[key])
+        if key = "density" then
+            store.write("densityProfile", clean.density)
+        else
+            store.write(key, clean[key])
+        end if
     end for
     store.flush()
     return clean
+end function
+
+' A canonical new selection wins even if an old Potato flag remains. Preserve
+' the split 0.2.4 keys for safe rollback; opening Settings or launching never
+' writes the migration. The first saved setting writes the resolved profile.
+function settingsReadDensity(store as object) as string
+    options = settingsOptions().density
+    chosen = store.read("densityProfile")
+    if settingsIndexOf(options, chosen) >= 0 then return chosen
+    if store.read("potatoMode") = "on" then return "potato"
+    legacy = store.read("density")
+    if settingsIndexOf(options, legacy) >= 0 then return legacy
+    return "normal"
 end function
 
 ' Index of value in the allowed list for key, or -1 when it is not allowed.
@@ -98,7 +119,7 @@ function settingsStep(key as string, current as string, dir as integer) as strin
 end function
 
 ' Maps stored settings to the ReefTank interface fields (P5.3):
-' { density: "calm"|"normal"|"busy", drift: boolean, nightMode: "auto"|"day"|"night" }.
+' { density: "calm"|"normal"|"busy"|"potato", drift: boolean, nightMode: "auto"|"day"|"night" }.
 ' Anything missing or unrecognised maps to the default, so the plan is always complete.
 function settingsApplyPlan(values as dynamic) as object
     defaults = settingsDefaults()

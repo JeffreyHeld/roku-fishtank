@@ -1,7 +1,15 @@
 ' Enabled only by the production RunScreenSaver entry, after screen.show().
 ' All diagnostics stop after readiness/failure. No animation state is changed.
 sub launchReportStart()
-    if not m.top.launchWatch or m.launchTimer <> invalid then return
+    if not m.top.launchWatch or m.launchTimer <> invalid or m.buildTimer <> invalid then return
+    if m.global.hasField("reefNativeStartup") and m.global.reefNativeStartup then
+        reefTankStartNative()
+    else
+        launchReportWatchAssets()
+    end if
+end sub
+
+sub launchReportWatchAssets()
     if m.launchSceneBuilt <> true then
         m.top.launchOutcome = "asset-error"
         return

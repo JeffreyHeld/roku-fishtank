@@ -3,6 +3,9 @@ function launchdiagTestSuite() as object
 end function
 
 sub launchdiagTest_readiness(t as object)
+    assertEqual(t, launchTerminalOutcome(invalid), "", "malformed notification ignored")
+    assertEqual(t, launchTerminalOutcome("started"), "", "initial stage is not terminal")
+    assertEqual(t, launchTerminalOutcome("render-ready"), "render-ready", "verified terminal notification")
     assertEqual(t, launchGate([], 100, true), "asset-error", "empty required assets cannot pass")
     assertEqual(t, launchGate(["ready"], 100, false), "pending", "screen must be shown")
     assertEqual(t, launchGate(["ready", "loading"], 100, true), "pending", "all initial assets required")
@@ -25,6 +28,10 @@ sub launchdiagTest_report(t as object)
     report.elapsedMs = 1200
     report.status = "certified"
     assertEqual(t, launchReportValid(report), false, "reject false certification status")
+    report.status = "started"
+    assertEqual(t, launchReportValid(report), true, "most recent incomplete attempt")
+    report.status = "memory-pressure"
+    assertEqual(t, launchReportValid(report), true, "explicit memory exit")
     report.status = "render-ready"
     report.delete("model")
     assertEqual(t, launchReportValid(report), false, "require model")
