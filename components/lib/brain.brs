@@ -25,6 +25,56 @@
 ' laneBand, laneAccel, dartChance, dartSpeed, dartTurn, dartSteps,
 ' facingDeadband, speedBucket, spawnMargin, pitch (optional; see brainPitchTarget).
 
+' Scale propulsion and steering together so species retain their relative speeds
+' and turn response while geometry, tick cadence, and non-fish clocks stay fixed.
+function brainScaleMotionConfig(cfg as object, scale as float) as object
+    out = brainMerge(cfg, {})
+    for each key in ["minSpeed", "maxSpeed", "dartSpeed", "wanderAccel", "avoidAccel", "laneAccel", "speedBucket"]
+        if out[key] <> invalid then out[key] = out[key] * scale
+    end for
+    if out.pitch <> invalid then
+        out.pitch = brainMerge(out.pitch, {})
+        out.pitch.speedLo = out.pitch.speedLo * scale
+        out.pitch.speedHi = out.pitch.speedHi * scale
+    end if
+    return out
+end function
+
+' Species travel rates share the global scale. Only travel deadlines grow as
+' the inverse of speed; resting, grazing, and hover durations remain real time.
+function brainScaleBehaviorConfig(beh as object, scale as float) as object
+    out = brainMerge(beh, {})
+    out.kinds = {}
+    for each kind in beh.kinds
+        b = brainMerge(beh.kinds[kind], {})
+        for each key in ["approachSpeed", "peckSpeed", "hoverSpeed", "backSpeed", "emergeSpeed", "hopSpeed"]
+            if b[key] <> invalid then b[key] = b[key] * scale
+        end for
+        for each key in ["approachSec", "retreatSec", "emergeSec", "hopSec"]
+            if b[key] <> invalid then b[key] = b[key] / scale
+        end for
+        if b.drift <> invalid then b.drift = brainScaleMotionConfig(b.drift, scale)
+        if b.hang <> invalid then b.hang = brainScaleMotionConfig(b.hang, scale)
+        out.kinds[kind] = b
+    end for
+    if out.weave <> invalid then
+        out.weave = brainMerge(out.weave, {})
+        if out.weave.seekSpeed <> invalid then out.weave.seekSpeed = out.weave.seekSpeed * scale
+        if out.weave.seekSec <> invalid then out.weave.seekSec = out.weave.seekSec / scale
+    end if
+    return out
+end function
+
+' Anemone-hosted clownfish use a separate config block; scale its travel legs
+' while keeping nestle/roam durations unchanged.
+function brainScaleHost(host as object, scale as float) as object
+    out = brainMerge(host, {})
+    out.nestleSpeed = out.nestleSpeed * scale
+    out.roamSpeed = out.roamSpeed * scale
+    out.approachSec = out.approachSec / scale
+    return out
+end function
+
 ' Returns a fish spawned at a random point inside lane and outside every
 ' ellipse inflated by cfg.spawnMargin (a fish spawned inside an ellipse could
 ' never leave it). Returns invalid when 1000 tries find no free point.

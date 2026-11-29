@@ -12,9 +12,31 @@ function schoolTestSuite() as object
             { name: "schoolWheels", fn: schoolTest_schoolWheels }
             { name: "sameSeedSamePaths", fn: schoolTest_sameSeedSamePaths }
             { name: "polylineAt", fn: schoolTest_polylineAt }
+            { name: "swimSpeedScaleKeepsSchoolGuards", fn: schoolTest_swimSpeedScaleKeepsSchoolGuards }
         ]
     }
 end function
+
+sub schoolTest_swimSpeedScaleKeepsSchoolGuards(t as object)
+    original = schoolTest_cfg()
+    cfg = schoolScaleConfig(original, 0.25)
+    assertNear(t, cfg.minSpeed, 7.5, 0.00001, "member speed scaled")
+    assertNear(t, cfg.leaderMaxSpeed, 18.75, 0.00001, "leader speed scaled")
+    assertNear(t, cfg.sepAccel, 200, 0.00001, "separation force scaled")
+    assertNear(t, cfg.minDist, original.minDist, 0.00001, "spacing constraint unchanged")
+    assertNear(t, cfg.avoidMargin, original.avoidMargin, 0.00001, "obstacle margin unchanged")
+    school = schoolNew(cfg, 99, schoolTest_lane(), schoolTest_ellipses())
+    assertTrue(t, school <> invalid, "slow school spawns")
+    for now = 0 to 300
+        schoolTick(school, cfg, schoolTest_lane(), schoolTest_ellipses(), now)
+    end for
+    for each member in school.members
+        assertTrue(t, schoolClearOf(schoolTest_ellipses(), member.agent.x, member.agent.y, 1.0), "member stays out of obstacles")
+    end for
+    for i = 0 to school.members.count() - 1
+        assertTrue(t, schoolSpacedFrom(school.members, i, school.members[i].agent.x, school.members[i].agent.y, cfg.minDist * cfg.minDist), "member spacing guard remains active")
+    end for
+end sub
 
 function schoolTest_cfg() as object
     return {

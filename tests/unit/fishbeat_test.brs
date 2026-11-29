@@ -27,7 +27,7 @@ end sub
 
 sub fishbeatTest_clamps(t as object)
     assertNear(t, fishBeatPeriods(60).fin, 1.0, 0.00001, "normal fin period")
-    assertNear(t, fishBeatPeriods(0).fin, 3.0, 0.00001, "slow fin clamp")
+    assertNear(t, fishBeatPeriods(0).fin, 8.0, 0.00001, "idle fins keep a slow natural beat")
     assertNear(t, fishBeatPeriods(1000).fin, 0.35, 0.00001, "fast fin clamp")
 end sub
 

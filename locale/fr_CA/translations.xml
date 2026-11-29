@@ -1250,6 +1250,26 @@
     <source>eSwatini</source>
     <target>Eswatini</target>
    </trans-unit>
+   <trans-unit id="312">
+    <source>Fish swimming speed</source>
+    <target>Vitesse de nage des poissons</target>
+   </trans-unit>
+   <trans-unit id="313">
+    <source>Very Relaxed</source>
+    <target>Très calme</target>
+   </trans-unit>
+   <trans-unit id="314">
+    <source>Relaxed</source>
+    <target>Calme</target>
+   </trans-unit>
+   <trans-unit id="315">
+    <source>Natural</source>
+    <target>Naturel</target>
+   </trans-unit>
+   <trans-unit id="316">
+    <source>Active</source>
+    <target>Actif</target>
+   </trans-unit>
   </body>
  </file>
 </xliff>

@@ -35,6 +35,11 @@ sub onConfigUri()
     if over <> invalid then cfg = brainMerge(cfg, over)
     over = m.top.behaviorOverride
     if beh <> invalid and over <> invalid then beh = brainMerge(beh, over)
+    scale = m.top.swimSpeedMultiplier
+    if scale <= 0 then scale = 1.0
+    cfg = brainScaleMotionConfig(cfg, scale)
+    cfg.swimSpeedMultiplier = scale
+    if beh <> invalid then beh = brainScaleBehaviorConfig(beh, scale)
     if cfg.pitch = invalid then print "FishBrain ERROR: config '"; m.top.configUri; "' has no pitch block; fish stay level"
     m.cfg = cfg
     m.world = brainNewWorld(cfg, beh)
@@ -88,7 +93,7 @@ sub brainAttachHosts(spawned as object)
     if extras = invalid or extras.anemone = invalid then return
     for each s in spawned
         host = hostFor(extras.anemone.host, parent.id, s.species)
-        if host <> invalid and s.state <> invalid then hostAttach(s.state, host, m.world, m.cfg)
+        if host <> invalid and s.state <> invalid then hostAttach(s.state, brainScaleHost(host, m.cfg.swimSpeedMultiplier), m.world, m.cfg)
     end for
 end sub
 

@@ -14,6 +14,7 @@
         <field id="launchWatch" type="boolean" value="false" onChange="launchReportStart" />
         <field id="launchOutcome" type="string" value="" />
         <field id="clockFormat" type="string" value="device" />
+        <field id="fishSpeedMultiplier" type="float" value="0.75" />
         <field id="digitalClockEnabled" type="boolean" value="false" onChange="onDigitalClockChanged" />
         <field id="density" type="string" value="normal" onChange="onDensityChanged" />
         <!-- Camera drift on/off (P5.3 settings). scene.json drift.enabled must also be true. -->

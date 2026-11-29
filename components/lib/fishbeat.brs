@@ -4,7 +4,7 @@ function fishBeatPeriods(speed as float) as object
     if finSpeed < 1 then finSpeed = 1
     period = 60.0 / finSpeed
     if period < 0.35 then period = 0.35
-    if period > 3.0 then period = 3.0
+    if period > 8.0 then period = 8.0
     return { fin: period, tail: fishBeatTailPeriod(speed) }
 end function
 

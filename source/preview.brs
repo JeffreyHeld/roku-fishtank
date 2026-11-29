@@ -3,7 +3,7 @@
 ' Preview-only: bsconfig.json excludes this file and it must never ship to a device.
 '
 ' URL params arrive as deep-link strings in args (seed, time, speed, freeze, scene, species,
-' density, night, debug) and are exposed to the scene as m.global.previewSeed/previewTime/
+' density, night, debug, fishSpeed) and are exposed to the scene as m.global.previewSeed/previewTime/
 ' previewSpeed/previewFreeze/previewSpecies/previewDensity/previewNight/previewDebug.
 ' ?scene=<ComponentName> picks the scene to create (default ReefTank).
 ' ?night=1 / ?night=0 force the ReefTank night mode (P3); ?time=HH:MM (or
@@ -23,6 +23,7 @@ sub Main(args as object)
         previewSpecies: params.species,
         previewDensity: params.density,
         previewNight: params.night
+        previewFishSpeed: params.fishSpeed
         previewDebug: params.debug
         previewClock: params.clock
         previewClockFormat: params.clockFormat
@@ -78,7 +79,7 @@ sub Main(args as object)
 end sub
 
 function previewParseArgs(args as object) as object
-    params = { scene: "ReefTank", seed: 0, time: "", speed: 1.0, freeze: 0.0, species: "", density: "", night: "", debug: 0, clock: "", clockFormat: "" }
+    params = { scene: "ReefTank", seed: 0, time: "", speed: 1.0, freeze: 0.0, species: "", density: "", night: "", fishSpeed: "", debug: 0, clock: "", clockFormat: "" }
     if args = invalid then return params
     if args.scene <> invalid and args.scene <> "" then params.scene = args.scene
     if args.seed <> invalid then params.seed = args.seed.toInt()
@@ -89,6 +90,7 @@ function previewParseArgs(args as object) as object
     if args.density <> invalid then params.density = args.density
     if args.potato = "1" then params.density = "potato"
     if args.night <> invalid then params.night = args.night
+    if args.fishSpeed <> invalid then params.fishSpeed = args.fishSpeed
     if args.debug <> invalid then params.debug = args.debug.toInt()
     if args.clock <> invalid then params.clock = args.clock
     if args.clockFormat <> invalid then params.clockFormat = args.clockFormat

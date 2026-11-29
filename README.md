@@ -78,11 +78,17 @@ Roku. See `PRD.md` for scope and phases, `plans/` for the per-phase task plans, 
 - **Ambient life**: realistic bubble columns, swaying segmented seaweed, anemones, a crab, a
   shrimp and scrolling caustics
 - **Settings screen**: `RunScreenSaverSettings()` on the device (Settings > Theme > Screensavers >
-  Reef Tank) for fish density, camera drift and night mode, persisted in the device registry
+  Reef Tank) for fish density, fish swimming speed, camera drift and night mode, persisted in the
+  device registry
+- **Fish swimming speed**: choose Very Relaxed (0.25x), Relaxed (0.50x), Natural (0.75x, default)
+  or Active (1.00x). The same multiplier covers cruising, schooling, species behaviors and
+  dart bursts; tail and fin beats follow the slower motion while idle fins continue gently.
+  It does not change bubbles, water, plants, caustics, camera drift or the day/night cycle.
 
 ### Advanced Features
 - **Browser preview of the real channel code**: `make dev` runs the unmodified channel in
-  brs-engine; `?seed=`, `?time=`, `?speed=`, `?freeze=` give deterministic, repeatable frames
+  brs-engine; `?seed=`, `?time=`, `?speed=`, `?fishSpeed=relaxed`, `?freeze=` give deterministic,
+  repeatable frames (`fishSpeed` accepts `veryRelaxed`, `relaxed`, `natural` or `active`)
 - **Config-driven behavior**: layers, lanes, decor and population in `config/scene.json`; species
   kinds in `behavior.json`; steering in `brain.json`/`school.json` — changing feel usually means
   editing JSON, not code
@@ -96,7 +102,7 @@ Roku. See `PRD.md` for scope and phases, `plans/` for the per-phase task plans, 
   `docs/perf/`
 
 ### Technical Excellence
-- **198 BrightScript unit tests** under brs-cli (`make test`, `make test FILTER=<substring>` for
+- **238 BrightScript unit tests** under brs-cli (`make test`, `make test FILTER=<substring>` for
   a subset) covering the pure logic in `components/lib/`
 - **Playwright screenshot gate**: frozen deterministic frames compared against committed
   baselines (`make test-visual`)

@@ -19,6 +19,10 @@ sub onConfigUri()
     m.freeze = 0.0
     speed = 1.0
     if m.global.hasField("previewSpeed") and m.global.previewSpeed > 0 then speed = m.global.previewSpeed
+    swimScale = 1.0
+    scene = m.top.getScene()
+    if scene <> invalid and scene.hasField("fishSpeedMultiplier") then swimScale = scene.fishSpeedMultiplier
+    if swimScale <= 0 then swimScale = 1.0
     freeze = 0.0
     if m.global.hasField("previewFreeze") then freeze = m.global.previewFreeze
     m.freeze = freeze
@@ -38,7 +42,7 @@ sub onConfigUri()
     anim.id = "archSwimAnim"
     anim.repeat = true
     anim.easeFunction = "linear"
-    anim.duration = plan.duration / speed
+    anim.duration = plan.duration / (speed * swimScale)
     anchor = rig.mirror_center
     tint = sceneCfgParseColor(cfg.tint)
     facings = [1, -1]
@@ -47,7 +51,7 @@ sub onConfigUri()
         fish = clip.createChild("Fish")
         fish.id = "archFish" + i.toStr()
         fish.facing = facings[i]
-        fish.swimSpeed = cfg.swimSpeed
+        fish.swimSpeed = cfg.swimSpeed * swimScale
         fish.species = cfg.species
         laneStyleFish(fish, anchor, cfg.scale, tint)
         moves = archTranslations(track.points, anchor)

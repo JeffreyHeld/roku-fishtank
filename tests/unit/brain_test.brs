@@ -19,9 +19,36 @@ function brainTestSuite() as object
             { name: "speedBucket", fn: brainTest_speedBucket }
             { name: "polylineAt", fn: brainTest_polylineAt }
             { name: "outCubic", fn: brainTest_outCubic }
+            { name: "swimSpeedScalesMotionAndBehavior", fn: brainTest_swimSpeedScalesMotionAndBehavior }
         ]
     }
 end function
+
+sub brainTest_swimSpeedScalesMotionAndBehavior(t as object)
+    cfg = { minSpeed: 40, maxSpeed: 100, dartSpeed: 300, wanderAccel: 80, avoidAccel: 200, laneAccel: 100, speedBucket: 20, pitch: { speedLo: 50, speedHi: 250 } }
+    scaled = brainScaleMotionConfig(cfg, 0.25)
+    assertNear(t, scaled.minSpeed, 10, 0.00001, "minimum cruise speed")
+    assertNear(t, scaled.maxSpeed, 25, 0.00001, "maximum cruise speed")
+    assertNear(t, scaled.dartSpeed, 75, 0.00001, "dart speed remains proportional")
+    assertNear(t, scaled.avoidAccel, 50, 0.00001, "avoidance force scales with speed")
+    assertNear(t, scaled.pitch.speedHi, 62.5, 0.00001, "pitch threshold follows speed")
+    assertNear(t, cfg.maxSpeed, 100, 0.00001, "source config remains unchanged")
+
+    beh = { kinds: { grazer: { approachSpeed: 80, approachSec: 10, grazeSec: [2, 4] }, cave: { backSpeed: 20, retreatSec: 8 }, hover: { drift: { minSpeed: 8, maxSpeed: 20, wanderAccel: 12, speedBucket: 10 }, hang: { minSpeed: 0, maxSpeed: 4, wanderAccel: 4, speedBucket: 10 } } } }
+    slow = brainScaleBehaviorConfig(beh, 0.25)
+    assertNear(t, slow.kinds.grazer.approachSpeed, 20, 0.00001, "species approach speed")
+    assertNear(t, slow.kinds.grazer.approachSec, 40, 0.00001, "travel timeout grows with inverse speed")
+    assertEqual(t, slow.kinds.grazer.grazeSec[0], 2, "stationary behavior duration stays in scene time")
+    assertNear(t, slow.kinds.hover.drift.minSpeed, 2, 0.00001, "hover drift is scaled")
+    assertNear(t, slow.kinds.hover.hang.maxSpeed, 1, 0.00001, "idle hang movement is scaled")
+    weave = brainScaleBehaviorConfig({ kinds: {}, weave: { seekSpeed: 40, seekSec: 12, cooldownSec: 8 } }, 0.25).weave
+    assertNear(t, weave.seekSpeed, 10, 0.00001, "weave travel speed scales")
+    assertNear(t, weave.seekSec, 48, 0.00001, "weave timeout scales")
+    host = brainScaleHost({ nestleSpeed: 14, roamSpeed: 45, approachSec: 8, nestleSec: [12, 22] }, 0.25)
+    assertNear(t, host.roamSpeed, 11.25, 0.00001, "host roam speed scales")
+    assertNear(t, host.approachSec, 32, 0.00001, "host travel deadline scales")
+    assertEqual(t, host.nestleSec[0], 12, "host idle duration stays in scene time")
+end sub
 
 function brainTest_cfg() as object
     return {

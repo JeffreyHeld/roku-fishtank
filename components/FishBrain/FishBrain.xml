@@ -27,6 +27,7 @@
         <field id="seedSalt" type="integer" value="0" />
         <field id="fishScale" type="float" value="1.0" />
         <field id="fishTint" type="integer" value="-1" />
+        <field id="swimSpeedMultiplier" type="float" value="1.0" />
         <field id="behaviorUri" type="string" />
         <field id="configUri" type="string" onChange="onConfigUri" />
         <field id="sceneTime" type="float" value="0.0" />

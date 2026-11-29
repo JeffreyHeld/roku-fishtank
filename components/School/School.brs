@@ -21,6 +21,9 @@ sub onConfigUri()
             cfg[k] = over[k]
         end for
     end if
+    scale = m.top.swimSpeedMultiplier
+    if scale <= 0 then scale = 1.0
+    cfg = schoolScaleConfig(cfg, scale)
     rig = ParseJson(ReadAsciiFile("pkg:/config/species/" + cfg.species + ".rig.json"))
     if rig = invalid then
         print "School ERROR: cannot read rig for species '"; cfg.species; "'"

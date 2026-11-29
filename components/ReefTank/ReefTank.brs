@@ -1,6 +1,9 @@
 sub init()
     ' Stored settings (P5.3) first; the preview ?density= param still wins in reefTankInitFish.
     settingsApplyToScene(m.top, settingsRegistryStore())
+    if m.global.hasField("previewFishSpeed") and settingsIndexOf(settingsOptions().fishSpeed, m.global.previewFishSpeed) >= 0 then
+        m.top.fishSpeedMultiplier = settingsFishSpeedMultiplier(m.global.previewFishSpeed)
+    end if
     dr = m.top.currentDesignResolution
     fill = m.top.findNode("fill")
     fill.width = dr.width
@@ -418,6 +421,7 @@ sub reefTankBuildFish(name as string)
         brain.seedSalt = salt
         brain.fishScale = lane.scale
         brain.fishTint = lane.tint
+        brain.swimSpeedMultiplier = m.top.fishSpeedMultiplier
         brain.configOverride = { lane: sceneCfgLaneRect(lane), ellipses: pop.ellipses }
         behOver = { population: entry.groups, caves: pop.caves, rocks: pop.rocks, band: pop.band }
         weave = sceneCfgWeavePlan(cfg, lane.id)
@@ -440,6 +444,7 @@ sub reefTankBuildFish(name as string)
         school.seedSalt = salt
         school.fishScale = lane.scale
         school.fishTint = lane.tint
+        school.swimSpeedMultiplier = m.top.fishSpeedMultiplier
         school.configOverride = { lane: sceneCfgLaneRect(lane), ellipses: pop.ellipses, count: plan.school.count }
         school.configUri = pop.schoolUri
         m.tankNodes.push(school)
@@ -455,6 +460,7 @@ sub reefTankBuildFish(name as string)
         school.seedSalt = salt + 1
         school.fishScale = lane.scale
         school.fishTint = lane.tint
+        school.swimSpeedMultiplier = m.top.fishSpeedMultiplier
         school.configOverride = { lane: sceneCfgLaneRect(lane), ellipses: pop.ellipses, count: plan.nightSchool.count }
         school.configUri = pop.nightSchoolUri
         m.tankNodes.push(school)

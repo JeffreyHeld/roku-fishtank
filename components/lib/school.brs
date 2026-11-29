@@ -40,6 +40,19 @@
 ' leaderPad, leaderInset, leaderLeash, leaderLeashAccel, spawnRadius,
 ' spawnMargin, facingDeadband, speedBucket.
 
+' Scale propulsion and force magnitudes together. Distances and the fixed
+' simulation cadence remain unchanged, preserving spacing/obstacle guards.
+function schoolScaleConfig(cfg as object, scale as float) as object
+    out = {}
+    for each key in cfg
+        out[key] = cfg[key]
+    end for
+    for each key in ["minSpeed", "maxSpeed", "sepAccel", "cohesionAccel", "followAccel", "avoidAccel", "laneAccel", "leaderMinSpeed", "leaderMaxSpeed", "leaderAccel", "leaderLeashAccel", "speedBucket"]
+        if out[key] <> invalid then out[key] = out[key] * scale
+    end for
+    return out
+end function
+
 ' Returns a new school, or invalid when no clear spawn is found.
 function schoolNew(cfg as object, seed as integer, lane as object, ellipses as object) as object
     rng = prngNew(seed)

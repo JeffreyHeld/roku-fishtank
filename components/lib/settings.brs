@@ -1,11 +1,12 @@
 ' Reef Tank settings storage (P5.1).
 '
-' Five string settings persisted in the "ReefTank" registry section:
+' Six string settings persisted in the "ReefTank" registry section:
 '   nightMode  auto | day | night   (default auto)
 '   density    calm | normal | busy | potato (default normal)
 '   drift      on | off             (default on)
 '   digitalClock on | off           (default off)
 '   clockFormat device | 12h | 24h   (default device)
+'   fishSpeed veryRelaxed | relaxed | natural | active (default natural)
 ' A missing or unrecognised stored value reads as the default.
 '
 ' A store is any object with read(key) as string, write(key, value) and flush().
@@ -13,7 +14,7 @@
 ' is an assocarray-backed store for tests.
 
 function settingsDefaults() as object
-    return { nightMode: "auto", density: "normal", drift: "on", digitalClock: "off", clockFormat: "device" }
+    return { nightMode: "auto", density: "normal", drift: "on", digitalClock: "off", clockFormat: "device", fishSpeed: "natural" }
 end function
 
 ' Allowed values per key, in the order the settings screen cycles through them.
@@ -24,11 +25,12 @@ function settingsOptions() as object
         drift: ["on", "off"]
         digitalClock: ["off", "on"]
         clockFormat: ["device", "12h", "24h"]
+        fishSpeed: ["veryRelaxed", "relaxed", "natural", "active"]
     }
 end function
 
 function settingsKeys() as object
-    return ["nightMode", "density", "drift", "digitalClock", "clockFormat"]
+    return ["nightMode", "density", "drift", "digitalClock", "clockFormat", "fishSpeed"]
 end function
 
 ' The device store: the ReefTank registry section.
@@ -130,7 +132,15 @@ function settingsApplyPlan(values as dynamic) as object
         if type(values) = "roAssociativeArray" then v = values[key]
         if settingsIndexOf(opts[key], v) >= 0 then clean[key] = v else clean[key] = defaults[key]
     end for
-    return { density: clean.density, drift: clean.drift = "on", nightMode: clean.nightMode, digitalClockEnabled: clean.digitalClock = "on", clockFormat: clean.clockFormat }
+    multiplier = settingsFishSpeedMultiplier(clean.fishSpeed)
+    return { density: clean.density, drift: clean.drift = "on", nightMode: clean.nightMode, digitalClockEnabled: clean.digitalClock = "on", clockFormat: clean.clockFormat, fishSpeed: clean.fishSpeed, fishSpeedMultiplier: multiplier }
+end function
+
+function settingsFishSpeedMultiplier(value as string) as float
+    if value = "veryRelaxed" then return 0.25
+    if value = "relaxed" then return 0.5
+    if value = "active" then return 1.0
+    return 0.75
 end function
 
 ' Applies the stored settings to a ReefTank scene node (call before the fish are built).
@@ -142,6 +152,7 @@ sub settingsApplyToScene(scene as object, store as object)
     if scene.hasField("nightMode") then scene.nightMode = plan.nightMode
     if scene.hasField("digitalClockEnabled") then scene.digitalClockEnabled = plan.digitalClockEnabled
     if scene.hasField("clockFormat") then scene.clockFormat = plan.clockFormat
+    if scene.hasField("fishSpeedMultiplier") then scene.fishSpeedMultiplier = plan.fishSpeedMultiplier
     print "SETTINGS applied density="; plan.density; " drift="; plan.drift; " nightMode="; plan.nightMode
 end sub
 

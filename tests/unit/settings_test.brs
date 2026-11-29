@@ -18,6 +18,7 @@ function settingsTestSuite() as object
             { name: "applyPlanRejectsInvalid", fn: settingsTest_applyPlanRejectsInvalid }
             { name: "applyToScene", fn: settingsTest_applyToScene }
             { name: "clockFormat", fn: settingsTest_clockFormat }
+            { name: "fishSpeedOptionsAndMapping", fn: settingsTest_fishSpeedOptionsAndMapping }
         ]
     }
 end function
@@ -27,6 +28,22 @@ sub settingsTest_defaultsOnEmptyStore(t as object)
     assertEqual(t, v.nightMode, "auto", "nightMode")
     assertEqual(t, v.density, "normal", "density")
     assertEqual(t, v.drift, "on", "drift")
+end sub
+
+sub settingsTest_fishSpeedOptionsAndMapping(t as object)
+    store = settingsMemoryStore()
+    assertEqual(t, settingsLoad(store).fishSpeed, "natural", "default speed setting")
+    assertNear(t, settingsApplyPlan(settingsLoad(store)).fishSpeedMultiplier, 0.75, 0.00001, "natural multiplier")
+    for each row in [["veryRelaxed", 0.25], ["relaxed", 0.5], ["natural", 0.75], ["active", 1.0]]
+        values = settingsLoad(store)
+        values.fishSpeed = row[0]
+        saved = settingsSave(store, values)
+        assertEqual(t, settingsLoad(store).fishSpeed, row[0], "persistent speed choice " + row[0])
+        assertNear(t, settingsApplyPlan(saved).fishSpeedMultiplier, row[1], 0.00001, "speed multiplier " + row[0])
+    end for
+    assertEqual(t, settingsStep("fishSpeed", "natural", 1), "active", "natural to active")
+    assertEqual(t, settingsStep("fishSpeed", "veryRelaxed", -1), "active", "reverse wraps")
+    assertNear(t, settingsApplyPlan({ fishSpeed: "invalid" }).fishSpeedMultiplier, 0.75, 0.00001, "invalid setting defaults to natural")
 end sub
 
 sub settingsTest_roundTrip(t as object)
@@ -105,15 +122,16 @@ end sub
 sub settingsTest_applyToScene(t as object)
     ' A stand-in for the ReefTank node: with and without the nightMode field.
     scene = {
-        density: "normal", drift: true, hasField: function(name as string) as boolean
+        density: "normal", drift: true, fishSpeedMultiplier: 0.0, hasField: function(name as string) as boolean
             return m[name] <> invalid
         end function
     }
     store = settingsMemoryStore()
-    settingsSave(store, { nightMode: "night", density: "calm", drift: "off" })
+    settingsSave(store, { nightMode: "night", density: "calm", drift: "off", fishSpeed: "relaxed" })
     settingsApplyToScene(scene, store)
     assertEqual(t, scene.density, "calm", "density applied")
     assertEqual(t, scene.drift, false, "drift applied")
+    assertNear(t, scene.fishSpeedMultiplier, 0.5, 0.00001, "fish swimming speed applied")
     assertEqual(t, scene.nightMode, invalid, "no nightMode field, none written")
 
     scene.nightMode = "auto"

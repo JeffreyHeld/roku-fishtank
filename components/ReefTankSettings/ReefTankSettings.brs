@@ -41,14 +41,15 @@ sub init()
     settingsUiPlace(m.top.findNode("hint"), smallFont, 60, PANEL_H - 82, PANEL_W - 120, 64)
 
     ' Keep Solar location at index 3 even when new persisted preferences are added.
-    m.keys = ["nightMode", "density", "drift", "solarLocation", "digitalClock", "clockFormat", "changelog", "launchReport"]
-    m.titles = { nightMode: tr("Night mode"), density: tr("Detail"), drift: tr("Camera drift"), digitalClock: tr("Background clock"), clockFormat: tr("Clock format") }
+    m.keys = ["nightMode", "density", "drift", "solarLocation", "digitalClock", "clockFormat", "changelog", "launchReport", "fishSpeed"]
+    m.titles = { nightMode: tr("Night mode"), density: tr("Detail"), drift: tr("Camera drift"), digitalClock: tr("Background clock"), clockFormat: tr("Clock format"), fishSpeed: tr("Fish swimming speed") }
     m.shown = {
         nightMode: { auto: tr("Auto"), day: tr("Always day"), night: tr("Always night") }
         density: { potato: tr("Potato"), calm: tr("Low"), normal: tr("Medium"), busy: tr("High") }
         drift: { on: tr("On"), off: tr("Off") }
         digitalClock: { on: tr("On"), off: tr("Off") }
         clockFormat: { device: tr("Device setting"), "12h": tr("12-hour"), "24h": tr("24-hour") }
+        fishSpeed: { veryRelaxed: tr("Very Relaxed"), relaxed: tr("Relaxed"), natural: tr("Natural"), active: tr("Active") }
     }
     m.store = settingsRegistryStore()
     m.values = settingsLoad(m.store)
