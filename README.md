@@ -228,6 +228,9 @@ tests/                   BrightScript unit tests + Playwright visual specs
 tools/                   art pipeline, perf and device-check tooling
 ```
 
+Developer guide: [Fish species onboarding](docs/FISH_ONBOARDING.md) is the authoritative
+end-to-end process for researching, creating, registering and validating fish species.
+
 ## Make targets
 | Target | What it does |
 |---|---|
