@@ -21,6 +21,8 @@ sub Main(args as object)
         previewSpeed: params.speed,
         previewFreeze: params.freeze,
         previewSpecies: params.species,
+        previewForceSpecies: params.forceSpecies,
+        previewSpeciesCount: params.speciesCount,
         previewDensity: params.density,
         previewNight: params.night
         previewFishSpeed: params.fishSpeed
@@ -79,7 +81,7 @@ sub Main(args as object)
 end sub
 
 function previewParseArgs(args as object) as object
-    params = { scene: "ReefTank", seed: 0, time: "", speed: 1.0, freeze: 0.0, species: "", density: "", night: "", fishSpeed: "", debug: 0, clock: "", clockFormat: "" }
+    params = { scene: "ReefTank", seed: 0, time: "", speed: 1.0, freeze: 0.0, species: "", density: "", night: "", fishSpeed: "", debug: 0, clock: "", clockFormat: "", forceSpecies: false, speciesCount: 1 }
     if args = invalid then return params
     if args.scene <> invalid and args.scene <> "" then params.scene = args.scene
     if args.seed <> invalid then params.seed = args.seed.toInt()
@@ -87,6 +89,8 @@ function previewParseArgs(args as object) as object
     if args.speed <> invalid then params.speed = val(lCase(args.speed).replace("x", ""))
     if args.freeze <> invalid then params.freeze = val(args.freeze)
     if args.species <> invalid then params.species = args.species
+    if args.forceSpecies <> invalid and args.forceSpecies = "1" then params.forceSpecies = true
+    if args.speciesCount <> invalid then params.speciesCount = args.speciesCount.toInt()
     if args.density <> invalid then params.density = args.density
     if args.potato = "1" then params.density = "potato"
     if args.night <> invalid then params.night = args.night

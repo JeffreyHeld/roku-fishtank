@@ -78,6 +78,7 @@ sorted JSON.
 from __future__ import annotations
 
 import json
+import argparse
 import sys
 from pathlib import Path
 from typing import Any
@@ -637,8 +638,15 @@ def build_decor(cfg_path: Path) -> None:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--species", help="process only this species ID")
+    args = parser.parse_args()
     species = sorted(p for p in SPECIES_DIR.glob("*.json") if not p.name.endswith(".rig.json"))
-    decor = sorted(DECOR_DIR.glob("*.json"))
+    if args.species:
+        species = [p for p in species if p.stem == args.species]
+        if not species:
+            parser.error(f"unknown species {args.species!r}")
+    decor = [] if args.species else sorted(DECOR_DIR.glob("*.json"))
     for p in species:
         print(f"rig {p.relative_to(ROOT)}")
         rig_species(p)

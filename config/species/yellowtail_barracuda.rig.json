@@ -1,0 +1,104 @@
+{
+  "_generated": "by tools/art/rig.py from config/species/yellowtail_barracuda.json; do not edit",
+  "bounds": {
+    "height": 200,
+    "width": 700,
+    "x": -120,
+    "y": 0
+  },
+  "coordinate_space": "body Poster local pixels at display size; offset = Poster translation, pivot = scaleRotateCenter",
+  "display_length_px": 700,
+  "layers": {
+    "body": {
+      "height": 200,
+      "offset": [
+        0,
+        0
+      ],
+      "uri": "pkg:/images/fish/yellowtail_barracuda_body.png",
+      "width": 580
+    },
+    "fin": {
+      "height": 38,
+      "offset": [
+        301,
+        93
+      ],
+      "pivot": [
+        74.7,
+        16.27
+      ],
+      "swing_deg": 10,
+      "uri": "pkg:/images/fish/yellowtail_barracuda_fin.png",
+      "width": 82
+    },
+    "tail": {
+      "height": 173,
+      "offset": [
+        -120,
+        14
+      ],
+      "pivot": [
+        138.74,
+        83.35
+      ],
+      "swing_deg": 18,
+      "uri": "pkg:/images/fish/yellowtail_barracuda_tail.png",
+      "width": 140
+    }
+  },
+  "mirror_center": [
+    230.0,
+    100.0
+  ],
+  "mirrored": {
+    "layers": {
+      "body": {
+        "height": 200,
+        "offset": [
+          -120,
+          0
+        ],
+        "uri": "pkg:/images/fish/yellowtail_barracuda_body_mirrored.png",
+        "width": 580
+      },
+      "fin": {
+        "height": 38,
+        "offset": [
+          77,
+          93
+        ],
+        "pivot": [
+          7.3,
+          16.27
+        ],
+        "swing_deg": -10,
+        "uri": "pkg:/images/fish/yellowtail_barracuda_fin_mirrored.png",
+        "width": 82
+      },
+      "tail": {
+        "height": 173,
+        "offset": [
+          440,
+          14
+        ],
+        "pivot": [
+          1.26,
+          83.35
+        ],
+        "swing_deg": -18,
+        "uri": "pkg:/images/fish/yellowtail_barracuda_tail_mirrored.png",
+        "width": 140
+      }
+    },
+    "texture_bytes": 573344
+  },
+  "scale": 0.331126,
+  "species": "yellowtail_barracuda",
+  "texture_bytes": 573344,
+  "z_order": [
+    "body",
+    "tail",
+    "fin"
+  ]
+}

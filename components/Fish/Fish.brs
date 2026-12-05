@@ -217,7 +217,18 @@ sub onPausedChanged()
 end sub
 
 sub onSwimSpeedChanged()
-    if m.loaded then fishStartSwim()
+    if m.loaded and not m.top.idleFin then fishStartSwim()
+end sub
+
+sub onIdleFinChanged()
+    if not m.loaded then return
+    if m.top.idleFin then
+        m.swimAnim.control = "stop"
+        m.swimAnim.control = "start"
+    else
+        m.swimAnim.control = "stop"
+        fishStartSwim()
+    end if
 end sub
 
 sub onTailSpeedChanged()

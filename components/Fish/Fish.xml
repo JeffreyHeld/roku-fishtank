@@ -25,6 +25,7 @@
         <field id="species" type="string" onChange="onSpeciesChanged" />
         <field id="swimSpeed" type="float" value="60.0" onChange="onSwimSpeedChanged" />
         <field id="tailSpeed" type="float" value="-1.0" onChange="onTailSpeedChanged" />
+        <field id="idleFin" type="boolean" value="false" onChange="onIdleFinChanged" />
         <field id="facing" type="integer" value="1" onChange="onFacingChanged" />
         <field id="turning" type="boolean" value="false" />
         <field id="turnDelay" type="float" value="0.0" />

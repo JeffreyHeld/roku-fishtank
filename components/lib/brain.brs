@@ -47,7 +47,7 @@ function brainScaleBehaviorConfig(beh as object, scale as float) as object
     out.kinds = {}
     for each kind in beh.kinds
         b = brainMerge(beh.kinds[kind], {})
-        for each key in ["approachSpeed", "peckSpeed", "hoverSpeed", "backSpeed", "emergeSpeed", "hopSpeed"]
+        for each key in ["approachSpeed", "peckSpeed", "hoverSpeed", "backSpeed", "emergeSpeed", "hopSpeed", "cruiseSpeed", "burstSpeed", "suspendDrift", "glideSpeed"]
             if b[key] <> invalid then b[key] = b[key] * scale
         end for
         for each key in ["approachSec", "retreatSec", "emergeSec", "hopSec"]
@@ -161,6 +161,21 @@ function brainPlanDart(fish as object, cfg as object, lane as object, ellipses a
         points.push([agent.x, agent.y])
     end for
     steerClampSpeed(agent, cfg.minSpeed, cfg.maxSpeed)
+    return points
+end function
+
+function brainPlanForwardBurst(fish as object, cfg as object, lane as object, ellipses as object, speed as float, steps as integer) as object
+    agent = fish.agent
+    agent.vx = Cos(brainFacingAngle(fish.facing)) * speed
+    agent.vy = 0
+    points = [[agent.x, agent.y]]
+    for i = 1 to steps
+        steerAvoidEllipses(agent, ellipses, cfg.avoidMargin, cfg.avoidAccel, cfg.tick)
+        steerLaneKeep(agent, lane, cfg.laneBand, cfg.laneAccel, cfg.tick)
+        steerClampSpeed(agent, 0, speed)
+        steerMove(agent, ellipses, cfg.tick)
+        points.push([agent.x, agent.y])
+    end for
     return points
 end function
 
@@ -451,6 +466,10 @@ function brainNewBehaviorFish(cfg as object, beh as object, world as object, spe
         fish.points = [[a.x, a.y]]
         fish.lockFacing = cave.out
         fish.facing = cave.out
+    else if kind = "suspend_burst" then
+        fish.lockFacing = fish.facing
+        fish.burstReady = 0
+        fish.offscreen = invalid
     end if
     return fish
 end function
@@ -493,6 +512,11 @@ function brainTickBehavior(fish as object, cfg as object, world as object, now a
         if fish.world <> invalid then world = fish.world
     end if
     if fish.beh = invalid then return brainTickFish(fish, cfg, world.lane, world.ellipses, now)
+    if fish.kind = "suspend_burst" and fish.offscreenOpt <> invalid then
+        off = brainOffscreenTurn(fish, cfg, world, now, fish.offscreenOpt)
+        if off <> "" then return off
+        if fish.offscreen.phase <> "inside" then return ""
+    end if
     if now < fish.startTick + fish.steps then
         if fish.mode = "cruise" then return brainTickFish(fish, fish.motion, world.lane, world.ellipses, now)
         return ""
@@ -500,7 +524,164 @@ function brainTickBehavior(fish as object, cfg as object, world as object, now a
     if fish.kind = "grazer" then return brainTickGrazer(fish, cfg, world, now)
     if fish.kind = "cave" then return brainTickCave(fish, cfg, world, now)
     if fish.kind = "bottom" then return brainTickBottom(fish, cfg, world, now)
+    if fish.kind = "suspend_burst" then return brainTickSuspendBurst(fish, cfg, world, now)
     return brainTickHover(fish, cfg, world, now)
+end function
+
+' Four-state open-water predator motion. Bursts follow the current facing and
+' use ordinary obstacle/lane steering; all durations are deterministic per-fish.
+function brainTickSuspendBurst(fish as object, cfg as object, world as object, now as integer) as string
+    b = fish.beh
+    tick = cfg.tick
+    if fish.mode = "spawn" then
+        brainSetMode(fish, "suspend", now + brainSecTicks(fish.rng, b.suspendSec, tick))
+    else if fish.mode = "suspend" and now >= fish.modeEnd then
+        brainSetMode(fish, "cruise", now + brainSecTicks(fish.rng, b.cruiseSec, tick))
+    else if fish.mode = "cruise" and now >= fish.modeEnd then
+        if now >= fish.burstReady and prngNextFloat(fish.rng) < b.burstChance then
+            brainSetMode(fish, "burst", now + brainSecTicks(fish.rng, b.burstSec, tick))
+            fish.burstReady = fish.modeEnd + brainSecTicks(fish.rng, b.cooldownSec, tick)
+        else
+            brainSetMode(fish, "suspend", now + brainSecTicks(fish.rng, b.suspendSec, tick))
+        end if
+    else if fish.mode = "burst" and now >= fish.modeEnd then
+        brainSetMode(fish, "recover", now + brainSecTicks(fish.rng, b.recoverSec, tick))
+    else if fish.mode = "recover" and now >= fish.modeEnd then
+        brainSetMode(fish, "glide", now + brainSecTicks(fish.rng, b.glideSec, tick))
+    else if fish.mode = "glide" and now >= fish.modeEnd then
+        brainSetMode(fish, "suspend", now + brainSecTicks(fish.rng, b.suspendSec, tick))
+    end if
+    motion = brainMerge(cfg, { wanderJitter: b.wanderJitter, wanderAccel: b.wanderAccel, minSpeed: b.suspendDrift, maxSpeed: b.suspendDrift, dartChance: 0 })
+    if fish.mode = "cruise" or fish.mode = "glide" then
+        motion.minSpeed = b.cruiseSpeed
+        motion.maxSpeed = b.cruiseSpeed
+    else if fish.mode = "burst" then
+        motion.minSpeed = b.cruiseSpeed
+        motion.maxSpeed = b.burstSpeed
+        motion.wanderJitter = 0
+        motion.wanderAccel = 0
+        motion.wanderPull = 1.0
+    else if fish.mode = "recover" then
+        motion.minSpeed = b.glideSpeed
+        motion.maxSpeed = b.cruiseSpeed
+    end if
+    if fish.mode = "burst" and (now >= fish.startTick + fish.steps or fish.steps = 0 or fish.dart = false) then
+        steps = brainSecTicks(fish.rng, b.burstSec, tick)
+        fish.points = brainPlanForwardBurst(fish, motion, world.lane, world.ellipses, b.burstSpeed, steps)
+        brainStartSegment(fish, motion, now, steps, true)
+        result = "segment"
+    else
+        result = brainTickFish(fish, motion, world.lane, world.ellipses, now)
+    end if
+    fish.lockFacing = fish.facing
+    if fish.mode = "burst" then fish.speed = brainBucket(b.burstSpeed, cfg.speedBucket)
+    if fish.mode = "suspend" then fish.speed = brainBucket(b.suspendDrift, cfg.speedBucket)
+    if fish.mode = "glide" then fish.speed = brainBucket(b.glideSpeed, cfg.speedBucket)
+    return result
+end function
+
+' Species opt-in: continue straight beyond the complete rendered width, wait
+' outside, reverse, then re-enter at a nearby depth. No other kind is changed.
+function brainOffscreenTurn(fish as object, cfg as object, world as object, now as integer, opt as object) as string
+    lane = world.lane
+    a = fish.agent
+    half = opt.halfWidth
+    margin = opt.exitMarginPx
+    leftEdge = opt.screenLeft
+    rightEdge = opt.screenRight
+    tick = cfg.tick
+    reentrySpeed = opt.reenterSpeed
+    if reentrySpeed < 1 then reentrySpeed = 1
+    if fish.offscreen = invalid then fish.offscreen = { phase: "inside", deadline: 0 }
+    if fish.offscreen.phase = "inside" then
+        ' Near an edge, suspend/burst transitions cannot turn or stop the fish.
+        edge = rightEdge - half - margin
+        if fish.facing < 0 then edge = leftEdge + half + margin
+        if (fish.facing > 0 and a.x > edge) or (fish.facing < 0 and a.x < edge) then
+            a.vx = fish.facing * opt.exitSpeed
+            a.vy = 0
+            fish.mode = "cruise"
+            fish.modeEnd = now + 100000
+            fish.dart = false
+            fish.points = brainPlanStraightExit(fish, cfg, opt.exitSpeed, 4)
+            brainStartSegment(fish, cfg, now, 4, false)
+            fish.offscreen.phase = "exiting"
+            return "segment"
+        end if
+        return ""
+    else if fish.offscreen.phase = "exiting" then
+        ' agent is the planned segment endpoint. Let the current animation
+        ' finish before deciding whether another straight segment is needed.
+        if now < fish.startTick + fish.steps then return ""
+        if (fish.facing > 0 and a.x - half > rightEdge + margin) or (fish.facing < 0 and a.x + half < leftEdge - margin) then
+            fish.offscreen.phase = "wait"
+            fish.offscreen.deadline = now + brainSecTicks(fish.rng, opt.delaySec, tick)
+            fish.points = [[a.x, a.y], [a.x, a.y], [a.x, a.y], [a.x, a.y], [a.x, a.y]]
+            brainStartSegment(fish, cfg, now, 4, false)
+            return "segment"
+        end if
+        fish.points = brainPlanStraightExit(fish, cfg, opt.exitSpeed, 4)
+        brainStartSegment(fish, cfg, now, 4, false)
+        return "segment"
+    else if fish.offscreen.phase = "wait" then
+        if now >= fish.offscreen.deadline then
+            fish.facing = -fish.facing
+            ' suspend_burst normally locks facing; carry the reversed heading
+            ' into the re-entry segment so segment setup cannot undo the turn.
+            fish.lockFacing = fish.facing
+            a.vx = fish.facing * reentrySpeed
+            a.vy = 0
+            y = a.y + prngRange(fish.rng, -opt.depthJitterPx, opt.depthJitterPx)
+            if y < lane.top then y = lane.top
+            if y > lane.bottom then y = lane.bottom
+            a.y = y
+            fish.offscreen.phase = "return"
+            fish.offscreen.deadline = now + Int(opt.returnTimeoutSec / tick + 0.5)
+            fish.mode = "cruise"
+            fish.points = brainPlanStraightExit(fish, cfg, reentrySpeed, 4)
+            brainStartSegment(fish, cfg, now, 4, false)
+            return "segment"
+        end if
+        if now < fish.startTick + fish.steps then return ""
+        fish.points = [[a.x, a.y], [a.x, a.y], [a.x, a.y], [a.x, a.y], [a.x, a.y]]
+        brainStartSegment(fish, cfg, now, 4, false)
+        return "segment"
+    else if fish.offscreen.phase = "return" then
+        if (fish.facing > 0 and a.x - half >= leftEdge) or (fish.facing < 0 and a.x + half <= rightEdge) then
+            fish.offscreen.phase = "inside"
+            fish.lockFacing = fish.facing
+            ' Resume the configured behavior cycle and let its recovery speed
+            ' ease the fast re-entry into normal open-water movement.
+            fish.mode = "recover"
+            fish.modeEnd = now + brainSecTicks(fish.rng, fish.beh.recoverSec, tick)
+            return ""
+        else if now >= fish.offscreen.deadline then
+            ' A timeout must never teleport the fish. Keep it moving and
+            ' renew a bounded recovery window in case a future steering change
+            ' prevents the normal straight re-entry.
+            fish.offscreen.deadline = now + Int(((rightEdge - leftEdge + half * 2) / reentrySpeed + 2) / tick + 0.5)
+        end if
+        if now < fish.startTick + fish.steps then return ""
+        fish.points = brainPlanStraightExit(fish, cfg, reentrySpeed, 4)
+        brainStartSegment(fish, cfg, now, 4, false)
+        return "segment"
+    end if
+    return ""
+end function
+
+function brainPlanStraightExit(fish as object, cfg as object, speed as float, steps as integer) as object
+    points = [[fish.agent.x, fish.agent.y]]
+    if speed < 1 then speed = 1
+    for i = 1 to steps
+        fish.agent.vx = fish.facing * speed
+        fish.agent.vy = 0
+        ' Off-screen transit and re-entry must preserve heading. Obstacle
+        ' steering is only relevant once the fish is back in the swim region.
+        fish.agent.x = fish.agent.x + fish.agent.vx * cfg.tick
+        fish.agent.y = fish.agent.y + fish.agent.vy * cfg.tick
+        points.push([fish.agent.x, fish.agent.y])
+    end for
+    return points
 end function
 
 function brainTickGrazer(fish as object, cfg as object, world as object, now as integer) as string

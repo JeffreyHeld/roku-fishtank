@@ -913,6 +913,10 @@
             {
               "species": "ocellaris_clownfish",
               "count": 1
+            },
+            {
+              "species": "yellowtail_barracuda",
+              "count": 1
             }
           ],
           "frontLane": [
@@ -994,6 +998,10 @@
             },
             {
               "species": "moorish_idol",
+              "count": 1
+            },
+            {
+              "species": "yellowtail_barracuda",
               "count": 1
             }
           ],

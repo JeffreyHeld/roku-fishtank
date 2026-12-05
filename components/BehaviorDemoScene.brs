@@ -12,6 +12,13 @@ sub init()
     if cfg <> invalid then demoDrawMarkers(layer, cfg)
     if beh <> invalid then demoDrawBehavior(layer, beh)
     brain = m.top.findNode("brain")
+    species = ""
+    if m.global.hasField("previewSpecies") then species = m.global.previewSpecies
+    if species <> "" and beh <> invalid then
+        beh.population = [{ species: species, count: 6 }]
+        if not beh.species.doesExist(species) then beh.species[species] = "cruise"
+    end if
+    brain.behaviorOverride = beh
     brain.behaviorUri = behUri
     brain.configUri = uri
 end sub

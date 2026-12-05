@@ -60,6 +60,10 @@ sub onConfigUri()
         s = spawned[i]
         ' The steering anchor is the rig's mirror centre, so turns pivot on the tracked point.
         rig = brainRig(s.species)
+        if rig <> invalid and s.state <> invalid and s.state.kind = "suspend_burst" and s.state.beh.offscreenTurn <> invalid then
+            s.state.beh.offscreenTurn.halfWidth = rig.bounds.width / 2 * m.top.fishScale
+            s.state.offscreenOpt = s.state.beh.offscreenTurn
+        end if
         if s.state = invalid then
             print "FishBrain ERROR: no free spawn point for fish "; i
         else if rig = invalid then
@@ -112,6 +116,7 @@ function brainBuildFish(prefix as string, i as integer, species as string, ancho
     node.tailSpeed = state.speed
     node.blinkSeed = m.seed + 7919 * (i + 1)
     node.species = species
+    node.idleFin = (state.kind = "suspend_burst")
     laneStyleFish(node, anchor, m.top.fishScale, m.top.fishTint)
     node.translation = brainToTranslation(anchor, state.agent.x, state.agent.y)
     node.scaleRotateCenter = [anchor[0], anchor[1]]
@@ -250,6 +255,7 @@ sub brainIssue(item as object, now as integer)
     if item.speed <> st.speed then
         item.speed = st.speed
         item.node.swimSpeed = st.speed
+        item.node.idleFin = (st.kind = "suspend_burst" and (st.mode = "suspend" or st.mode = "glide"))
     end if
 end sub
 
@@ -284,6 +290,7 @@ sub brainPose(last as integer)
         item.node.translation = brainToTranslation(item.anchor, p[0], p[1])
         item.node.facing = st.facing
         item.node.swimSpeed = st.speed
+        item.node.idleFin = (st.kind = "suspend_burst" and (st.mode = "suspend" or st.mode = "glide"))
         item.node.tailSpeed = motionPathSpeed(points, (last - st.startTick) * m.cfg.tick, st.steps * m.cfg.tick, st.dart) * m.speed
     end for
     m.top.sceneTime = last * m.cfg.tick

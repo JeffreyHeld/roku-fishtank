@@ -1,0 +1,15 @@
+{
+  "species": "yellowtail_barracuda",
+  "source": "assets/source/species/yellowtail_barracuda/yellowtail_barracuda_a1.png",
+  "facing": "right",
+  "display_length_px": 700,
+  "offscreen_turn": { "enabled": true, "delay_sec": [0.5, 2.0], "exit_margin_px": 150, "depth_jitter_px": 55, "return_timeout_sec": 4.0 },
+  "tail": { "cut_x_px": 445, "pivot_y_px": 355, "feather_px": 8, "overlap_px": 56, "swing_deg": 18 },
+  "fin": {
+    "polygon": [[1301, 360], [1327, 348], [1381, 348], [1446, 356], [1507, 374], [1539, 389], [1528, 413], [1508, 434], [1485, 448], [1449, 451], [1419, 443], [1380, 422], [1340, 389]],
+    "pivot": [1523, 391],
+    "feather_px": 5,
+    "swing_deg": 10
+  },
+  "_notes": "Initial rig, source 2172x724; cut at narrow stalk x=445, y=355; pectoral traced on near side. 280 design px provisional until animated inspection."
+}

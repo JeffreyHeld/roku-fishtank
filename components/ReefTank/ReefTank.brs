@@ -412,6 +412,18 @@ sub reefTankBuildFish(name as string)
     else
         plan = sceneCfgDensityPlan(cfg, name)
     end if
+    if m.global.hasField("previewSpecies") and m.global.previewSpecies <> "" and not m.potato then
+        previewSpecies = m.global.previewSpecies
+        forced = m.global.hasField("previewForceSpecies") and m.global.previewForceSpecies
+        if forced then
+            previewCount = 1
+            if m.global.hasField("previewSpeciesCount") and m.global.previewSpeciesCount > 0 then previewCount = m.global.previewSpeciesCount
+            previewLane = reefTankLane(cfg, "midLane")
+            plan = { lanes: [{ lane: previewLane, groups: [{ species: previewSpecies, count: previewCount }] }], school: invalid, nightSchool: invalid }
+        else if not sceneCfgPlanHasSpecies(plan, previewSpecies) then
+            plan.lanes.push({ lane: reefTankLane(cfg, "midLane"), groups: [{ species: previewSpecies, count: 1 }] })
+        end if
+    end if
     salt = 0
     total = 0
     for each entry in plan.lanes
@@ -470,6 +482,22 @@ sub reefTankBuildFish(name as string)
     if m.potato then label = "potato"
     print "REEFTANK fish density="; label; " fish="; total; " school="; schoolCount; " night="; nightCount; " brains="; plan.lanes.count()
 end sub
+
+function sceneCfgPlanHasSpecies(plan as object, species as string) as boolean
+    for each entry in plan.lanes
+        for each group in entry.groups
+            if group.species = species then return true
+        end for
+    end for
+    return false
+end function
+
+function reefTankLane(cfg as object, id as string) as object
+    for each lane in sceneCfgLanes(cfg)
+        if lane.id = id then return lane
+    end for
+    return sceneCfgLanes(cfg)[0]
+end function
 
 ' ---- Camera drift (P1.2) ----
 

@@ -9,6 +9,8 @@ function behaviorTestSuite() as object
         tests: [
             { name: "cavesAndRocksOutsideEllipses", fn: behaviorTest_cavesAndRocksOutsideEllipses }
             { name: "kindsBySpecies", fn: behaviorTest_kindsBySpecies }
+            { name: "suspendBurstTransitionsAndSeed", fn: behaviorTest_suspendBurstTransitionsAndSeed }
+            { name: "offscreenTurnCrossingsBothSides", fn: behaviorTest_offscreenTurnCrossingsBothSides }
             { name: "legacySpawnUnchanged", fn: behaviorTest_legacySpawnUnchanged }
             { name: "grammaCycle", fn: behaviorTest_grammaCycle }
             { name: "grammaHoverStaysAtCave", fn: behaviorTest_grammaHoverStaysAtCave }
@@ -47,7 +49,7 @@ function behaviorTest_beh() as object
         ]
         species: {
             royal_blue_tang: "grazer", yellow_tang: "grazer", emperor_angelfish: "grazer", moorish_idol: "grazer"
-            ocellaris_clownfish: "cruise", royal_gramma: "cave", lionfish: "hover", mandarin_dragonet: "bottom"
+            ocellaris_clownfish: "cruise", royal_gramma: "cave", lionfish: "hover", mandarin_dragonet: "bottom", yellowtail_barracuda: "suspend_burst"
         }
         kinds: {
             grazer: { cruiseSec: [20, 50], approachSpeed: 70, approachSec: 15, arriveRadius: 10, grazeSec: [6, 12], peckSpeed: 18, peckRadius: 8, peckSec: [0.25, 0.5], pauseSec: [0.25, 1.0] }
@@ -58,6 +60,7 @@ function behaviorTest_beh() as object
                 drift: { minSpeed: 8, maxSpeed: 20, wanderJitter: 0.6, wanderAccel: 12, segMinSec: 3, segMaxSec: 6, dartChance: 0 }
                 hang: { minSpeed: 0, maxSpeed: 4, wanderJitter: 0.4, wanderAccel: 4, segMinSec: 3, segMaxSec: 6, dartChance: 0 }
             }
+            suspend_burst: { suspendSec: [8, 8], cruiseSec: [4, 4], burstSec: [0.5, 0.5], cooldownSec: [20, 20], recoverSec: [2, 2], glideSec: [3, 3], suspendDrift: 2, cruiseSpeed: 25, burstSpeed: 270, glideSpeed: 12, burstChance: 1, wanderJitter: 0.16, wanderAccel: 5, offscreenTurn: { halfWidth: 140, exitMarginPx: 10, delaySec: [0.5, 0.5], depthJitterPx: 20, exitSpeed: 80, reenterSpeed: 80, returnTimeoutSec: 4 } }
         }
         arriveTime: 0.6
         arriveResponse: 6
@@ -437,4 +440,87 @@ sub behaviorTest_sameSeedSameTransitions(t as object)
         if a.trans[i].tick <> b.trans[i].tick or a.trans[i].dst <> b.trans[i].dst then diffs = diffs + 1
     end for
     assertEqual(t, diffs, 0, "same seed differs")
+end sub
+
+sub behaviorTest_suspendBurstTransitionsAndSeed(t as object)
+    a = behaviorTest_runOne("yellowtail_barracuda", 0, 711, 400)
+    b = behaviorTest_runOne("yellowtail_barracuda", 0, 711, 400)
+    assertEqual(t, a.trans.count(), b.trans.count(), "fixed seed transition count")
+    for i = 0 to a.trans.count() - 1
+        assertEqual(t, a.trans[i].dst, b.trans[i].dst, "fixed seed transition mode")
+        assertEqual(t, a.trans[i].tick, b.trans[i].tick, "fixed seed transition tick")
+    end for
+    assertTrue(t, behaviorTest_hasTrans(a.trans, "suspend", "cruise"), "leaves suspension")
+    assertTrue(t, behaviorTest_hasTrans(a.trans, "cruise", "burst"), "enters burst")
+    assertTrue(t, behaviorTest_hasTrans(a.trans, "burst", "recover"), "burst recovers")
+    assertTrue(t, behaviorTest_hasTrans(a.trans, "recover", "glide"), "recovery glides")
+    assertTrue(t, behaviorTest_hasTrans(a.trans, "glide", "suspend"), "returns to suspension")
+end sub
+
+sub behaviorTest_offscreenTurnCrossingsBothSides(t as object)
+    cfg = behaviorTest_cfg()
+    cfg.lane = { left: 0, top: 100, right: 1920, bottom: 900 }
+    cfg.ellipses = []
+    beh = behaviorTest_beh()
+    ' Keep crossings quick and repeatable; state-cycle durations and speeds
+    ' are controlled here so this test isolates the boundary state machine.
+    beh.kinds.suspend_burst.suspendSec = [1, 1]
+    beh.kinds.suspend_burst.cruiseSec = [1, 1]
+    beh.kinds.suspend_burst.recoverSec = [1, 1]
+    beh.kinds.suspend_burst.glideSec = [1, 1]
+    beh.kinds.suspend_burst.suspendDrift = 80
+    beh.kinds.suspend_burst.cruiseSpeed = 80
+    beh.kinds.suspend_burst.glideSpeed = 80
+    beh.kinds.suspend_burst.burstChance = 0
+    beh.kinds.suspend_burst.offscreenTurn = { screenLeft: 0, screenRight: 1920, halfWidth: 140, exitMarginPx: 10, delaySec: [0.5, 0.5], depthJitterPx: 20, exitSpeed: 80, reenterSpeed: 80, returnTimeoutSec: 4 }
+    world = brainNewWorld(cfg, beh)
+    for facing = -1 to 1 step 2
+        fish = brainNewBehaviorFish(cfg, beh, world, "yellowtail_barracuda", 99 + facing, 0)
+        fish.agent.x = 400
+        if facing > 0 then fish.agent.x = 1500
+        fish.agent.y = 500
+        fish.facing = facing
+        fish.lockFacing = facing
+        fish.agent.vx = facing * 80
+        fish.agent.vy = 0
+        fish.points = [[fish.agent.x, fish.agent.y]]
+        fish.startTick = 0
+        fish.steps = 0
+        fish.offscreenOpt = fish.beh.offscreenTurn
+        reversals = 0
+        sawExit = false
+        sawWait = false
+        sawReturn = false
+        completedReturn = false
+        for now = 0 to 1800
+            previousFacing = fish.facing
+            previousX = fish.agent.x
+            previousPhase = "inside"
+            if fish.offscreen <> invalid then previousPhase = fish.offscreen.phase
+            brainTickBehavior(fish, cfg, world, now)
+            if fish.offscreen <> invalid then
+                if fish.offscreen.phase = "exiting" then sawExit = true
+                if fish.offscreen.phase = "wait" then sawWait = true
+                if fish.offscreen.phase = "return" then sawReturn = true
+                if previousPhase = "return" and fish.offscreen.phase = "inside" then
+                    completedReturn = true
+                    assertEqual(t, fish.mode, "recover", "normal suspend-burst recovery resumes after re-entry")
+                end if
+            end if
+            if fish.facing <> previousFacing then
+                reversals = reversals + 1
+                assertEqual(t, fish.offscreen.phase, "return", "turn only after fully exiting before return")
+                if previousFacing > 0 then
+                    assertTrue(t, previousX - 140 > 1930, "right turn occurs beyond full rendered width")
+                else
+                    assertTrue(t, previousX + 140 < -10, "left turn occurs beyond full rendered width")
+                end if
+            end if
+        end for
+        assertTrue(t, sawExit, "starts an off-screen exit")
+        assertTrue(t, sawWait, "waits fully off-screen")
+        assertTrue(t, sawReturn, "returns after direction reversal")
+        assertTrue(t, completedReturn, "fully re-enters the aquarium")
+        assertTrue(t, reversals >= 2, "completes repeated aquarium crossings without getting stuck")
+    end for
 end sub

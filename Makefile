@@ -118,7 +118,7 @@ device-check: check-build
 # Rig pipeline: approved cutouts in assets/source/ -> images/fish, images/decor,
 # config/species/*.rig.json and docs/art/rig-check-*.png (byte-reproducible).
 art:
-	uv run tools/art/rig.py
+	uv run tools/art/rig.py $(if $(SPECIES),--species $(SPECIES),)
 
 # Placeholder fish sprites (images/fish_orange.png, fish_blue.png) for the P1.5 lane fish.
 .PHONY: art-placeholder
